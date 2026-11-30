@@ -576,24 +576,15 @@
             {{- 'crudit_ui.collection.empty'|trans({}, crudit_ui_domain) -}}
         </p>
         <ol class="crudit-ui-collection__rows" data-{{ crudit_ui_controller }}-target="rows">
-            {%- set crudit_ui_children = form.children -%}
-            {%- if collection_sortable|default(null) is not empty -%}
-                {#- The rank of each line: its position, a line without position (or not a number) last; sort is stable -#}
-                {%- set crudit_ui_ranks = {} -%}
-                {%- for child in form -%}
-                    {%- set crudit_ui_position = (child.children[collection_sortable].vars.value ?? '') ~ '' -%}
-                    {%- set crudit_ui_ranks = crudit_ui_ranks|merge({('_' ~ child.vars.name): crudit_ui_position matches '/^-?\\d+$/' ? crudit_ui_position + 0 : constant('PHP_INT_MAX')}) -%}
-                {%- endfor -%}
-                {%- set crudit_ui_children = crudit_ui_children|sort((a, b) => crudit_ui_ranks['_' ~ a.vars.name] <=> crudit_ui_ranks['_' ~ b.vars.name]) -%}
-            {%- endif -%}
             {%- set crudit_ui_lines = {
                 crudit_ui_entry_template: crudit_ui_entry,
                 crudit_ui_entry_sortable: collection_sortable|default(null),
                 crudit_ui_entry_delete: allow_delete,
                 crudit_ui_entry_count: form|length,
             } -%}
-            {%- for child in crudit_ui_children -%}
-                {{- form_row(child, crudit_ui_lines|merge({crudit_ui_entry_index: loop.index})) -}}
+            {#- By position if sortable (a line without position, or not a number, last), else by key -#}
+            {%- for crudit_ui_line, crudit_ui_place in ui_collection_order(form, collection_sortable|default(null)) -%}
+                {{- form_row(form[crudit_ui_line], crudit_ui_lines|merge({crudit_ui_entry_index: crudit_ui_place})) -}}
             {%- endfor -%}
         </ol>
         {%- if allow_add and prototype is defined -%}
@@ -640,33 +631,12 @@
     {%- set crudit_ui_sortable = crudit_ui_entry_sortable ?? crudit_ui_collection.vars.collection_sortable|default(null) -%}
     {#-
      # A line rendered alone (form_row(form.lines[0])): its place among the lines of its collection, from 1, in the
-     # order of collection_widget (positions, then keys): 1 + the lines before it. Each line reads all its siblings:
-     # rendering n lines one by one costs n², nothing for a few lines.
+     # order of collection_widget. Not placed (not found among them), it keeps its name; the prototype is placed by
+     # collection_widget (its number is its name, __name__).
      #}
-    {%- set crudit_ui_index = crudit_ui_entry_index ?? null -%}
+    {%- set crudit_ui_index = crudit_ui_entry_index ?? ui_collection_order(crudit_ui_collection, crudit_ui_sortable)[name] ?? null -%}
     {%- set crudit_ui_placed = crudit_ui_index is not null -%}
-    {%- if not crudit_ui_placed -%}
-        {%- set crudit_ui_index = name -%}
-        {%- set crudit_ui_before = 0 -%}
-        {%- set crudit_ui_rank = 0 -%}
-        {%- if crudit_ui_sortable is not empty -%}
-            {%- set crudit_ui_position = (form.children[crudit_ui_sortable].vars.value ?? '') ~ '' -%}
-            {%- set crudit_ui_rank = crudit_ui_position matches '/^-?\\d+$/' ? crudit_ui_position + 0 : constant('PHP_INT_MAX') -%}
-        {%- endif -%}
-        {%- for crudit_ui_sibling in crudit_ui_collection -%}
-            {%- if crudit_ui_sibling.vars.name == name -%}
-                {%- set crudit_ui_placed = true -%}
-            {%- else -%}
-                {%- set crudit_ui_sibling_rank = 0 -%}
-                {%- if crudit_ui_sortable is not empty -%}
-                    {%- set crudit_ui_position = (crudit_ui_sibling.children[crudit_ui_sortable].vars.value ?? '') ~ '' -%}
-                    {%- set crudit_ui_sibling_rank = crudit_ui_position matches '/^-?\\d+$/' ? crudit_ui_position + 0 : constant('PHP_INT_MAX') -%}
-                {%- endif -%}
-                {%- if crudit_ui_sibling_rank < crudit_ui_rank or (crudit_ui_sibling_rank == crudit_ui_rank and not crudit_ui_placed) %}{% set crudit_ui_before = crudit_ui_before + 1 %}{% endif -%}
-            {%- endif -%}
-        {%- endfor -%}
-        {%- if crudit_ui_placed %}{% set crudit_ui_index = crudit_ui_before + 1 %}{% endif -%}
-    {%- endif -%}
+    {%- set crudit_ui_index = crudit_ui_index ?? name -%}
     {%- set crudit_ui_template = crudit_ui_entry_template ?? (crudit_ui_collection.vars.collection_entry_label|default(null) is not empty
         ? (crudit_ui_collection.vars.translation_domain is same as(false) ? crudit_ui_collection.vars.collection_entry_label : crudit_ui_collection.vars.collection_entry_label|trans({}, crudit_ui_collection.vars.translation_domain))
         : 'crudit_ui.collection.entry'|trans({}, crudit_ui_domain)) -%}
