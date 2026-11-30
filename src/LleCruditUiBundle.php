@@ -142,12 +142,11 @@ class LleCruditUiBundle extends AbstractBundle
             return false;
         }
 
+        // FrameworkBundle 7.4+ configures AssetMapper (since 8.2, its key framework.asset_mapper is an alias of the
+        // AssetMapperBundle of the component: no longer a file Resources/config/asset_mapper.php to look for)
         /** @var array<string, array{path: string}> $bundlesMetadata */
         $bundlesMetadata = $builder->getParameter('kernel.bundles_metadata');
-        if (!isset($bundlesMetadata['FrameworkBundle'])) {
-            return false;
-        }
 
-        return is_file($bundlesMetadata['FrameworkBundle']['path'] . '/Resources/config/asset_mapper.php');
+        return isset($bundlesMetadata['FrameworkBundle']);
     }
 }
