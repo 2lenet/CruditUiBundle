@@ -52,7 +52,7 @@ return static function (ContainerConfigurator $container): void {
 
     $services->set(FilterExtension::class);
 
-    // checks of the form theme, in debug only
+    // helpers of the form theme (order of the lines of a collection; checks in debug only)
     $services->set(FormThemeExtension::class)
         ->arg('$debug', param('kernel.debug'));
 
