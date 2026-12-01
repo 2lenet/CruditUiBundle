@@ -406,6 +406,12 @@ try {
     assert.equal((await cron('kit-form-cron-custom')).value, '0 8 * * *');
     await page.click(`${customRoot} .crudit-ui-segmented__option:has(input[value="custom"])`);
     assert.equal((await cron('kit-form-cron-custom')).value, '*/15 6-20 * * 1-5', 'cron: the expression typed in Custom is lost after trying another frequency');
+    // An expression the widget can show is not put back: the day added in Every week is kept
+    await page.fill('#kit-form-cron-custom_value', '0 7 * * 3,5');
+    await page.click(`${customRoot} .crudit-ui-segmented__option:has(input[value="weekly"])`);
+    await page.click(`${customRoot} .crudit-ui-cron__day:has(input[value="1"])`);
+    await page.click(`${customRoot} .crudit-ui-segmented__option:has(input[value="custom"])`);
+    assert.equal((await cron('kit-form-cron-custom')).value, '0 7 * * 1,3,5', 'cron: the change made in Every week is lost in Custom');
 
     // List with search (combobox): the choices of the page filtered, Enter chooses (the form is not sent), Backspace
     // removes the last choice, Escape closes the list; the hidden <select> follows.

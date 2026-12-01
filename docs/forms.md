@@ -253,8 +253,9 @@ time: the sentence asks for it ("Choose at least one day.", "Choose a time."), t
 fields) and the server refuses it; the days are invalid (`aria-invalid`) while none is checked. Custom shows the text
 input, its expression kept as it is: an expression the widget cannot show (`*/15 6-20 * * 1-5`, `0 18 L * *`) is opened
 in Custom; leaving Custom reads the expression typed when it has one of the forms of the widget (`00 08 * * *` too, day
-`7` read as Sunday), else the controls keep their state. Coming back to Custom puts back the expression typed there:
-trying Every day on `*/15 6-20 * * 1-5` does not lose it. The help and the error (`describedby`, `invalid`) are attached to every control.
+`7` read as Sunday), else the controls keep their state. Coming back to Custom puts back an expression the widget cannot show:
+trying Every day on `*/15 6-20 * * 1-5` does not lose it; an expression it can show is read, the changes made in the
+controls are kept. The help and the error (`describedby`, `invalid`) are attached to every control.
 
 Without JavaScript only the text input is shown and works (the controls have `hidden`, the controller takes it away).
 Only the text input is read by the form: the radios of the frequency have a name outside the form (`<id>__frequency`,

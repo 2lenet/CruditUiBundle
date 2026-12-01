@@ -5,13 +5,14 @@ import { Controller } from '@hotwired/stimulus';
  * this controller shows them (without JavaScript, only the text input), and on each change writes the expression in the
  * text input, which is what the form sends (required only in custom, when shown: the value `required` set by the
  * template says whether the field is required, the attribute of the input changes), then the sentence ("Every Monday and
- * Thursday at 8:30 AM") and the expression, also in custom (the value of the text input, as it will be sent).
+ * Thursday at 8:30 AM") and the expression (the value of the text input, as it will be sent; written in custom too,
+ * hidden there with the details: the text input shows it).
  *
  * Frequencies: none (empty value), daily ("m h * * *"), weekly ("m h * * 1,4"), monthly ("m h D * *", D from 1 to 28),
  * custom (the text input, the expression kept as it is). A week without a day, or an empty time: the sentence asks for
  * it and the expression stays incomplete (four fields), refused by the server. Leaving custom reads the expression
  * typed when it has one of the forms of the widget, else the controls keep their state; coming back to custom puts back
- * the expression typed there. Day 7 is read as Sunday (0). The seven days chosen: "Every day" in the sentence. The names of the days, the list
+ * an expression the widget cannot show (a change made in the controls is kept otherwise). Day 7 is read as Sunday (0). The seven days chosen: "Every day" in the sentence. The names of the days, the list
  * and the time come from Intl, in the locale of the request.
  */
 export default class extends Controller {
@@ -48,9 +49,9 @@ export default class extends Controller {
         this.frequencyValue = this.frequencyTargets.find(radio => radio.checked)?.value ?? 'none';
         const radio = event?.target?.type === 'radio';
         if (previous === 'custom' && this.frequencyValue !== 'custom' && radio) {
-            // Kept to be put back when custom is chosen again: trying another frequency does not lose it.
-            this.lastCustom = this.field.value;
-            this.read(this.field.value.trim());
+            // An expression the widget cannot show is kept, to be put back when custom is chosen again: trying another
+            // frequency does not lose it. One it can show is not: a change made in the controls is kept in custom.
+            this.lastCustom = this.read(this.field.value.trim()) ? undefined : this.field.value;
         }
         this.show();
         if (this.frequencyValue !== 'custom') {
@@ -90,11 +91,11 @@ export default class extends Controller {
     }
 
     // The controls from an expression of one of the forms of the widget ("00 08 * * *" too); another expression leaves
-    // them as they are.
+    // them as they are. True when the expression is read.
     read(expression) {
         const match = /^([0-5]?\d) ([01]?\d|2[0-3]) (\*|0?[1-9]|1\d|2[0-8]) \* (\*|[0-7](?:,[0-7])*)$/.exec(expression);
         if (!match) {
-            return;
+            return false;
         }
         const [, minute, hour, day, weekDays] = match;
         this.timeTarget.value = `${hour.padStart(2, '0')}:${minute.padStart(2, '0')}`;
@@ -109,6 +110,7 @@ export default class extends Controller {
                 box.checked = days.includes(box.value);
             });
         }
+        return true;
     }
 
     expression() {
