@@ -181,6 +181,13 @@ class TranslatableAndCronTest extends TestCase
         $values = array_map(fn (\Dom\Element $radio) => $radio->getAttribute('value'), iterator_to_array($html->querySelectorAll('.crudit-ui-cron__frequency input')));
         self::assertSame(['daily', 'weekly', 'monthly', 'custom'], $values);
         self::assertNull($html->querySelector('.crudit-ui-cron__frequency input:checked'));
+        // Nothing checked: the radiogroup says that a choice is required; the controller reads required from its value
+        self::assertSame('true', $html->querySelector('.crudit-ui-cron__frequency')?->getAttribute('aria-required'));
+        self::assertSame('true', $html->querySelector('.crudit-ui-cron')?->getAttribute('data-2lenet--crudit-ui-bundle--cron-required-value'));
+
+        $html = $this->cron('', ['frequency' => 'none']);
+        self::assertFalse($html->querySelector('.crudit-ui-cron__frequency')?->hasAttribute('aria-required'));
+        self::assertFalse($html->querySelector('.crudit-ui-cron')?->hasAttribute('data-2lenet--crudit-ui-bundle--cron-required-value'));
     }
 
     public function testADisabledCronExpressionHasItsControlsDisabled(): void

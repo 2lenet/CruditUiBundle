@@ -36,6 +36,7 @@
 <div class="{{ ('crudit-ui-cron ' ~ (invalid ? 'crudit-ui-cron--invalid ' : '') ~ class|default(''))|trim }}"
     data-controller="{{ controller }}"
     data-{{ controller }}-frequency-value="{{ state.frequency }}"
+    {%- if required %} data-{{ controller }}-required-value="true"{% endif %}
     data-{{ controller }}-daily-text-value="{{ 'crudit_ui.cron.summary.daily'|trans({}, domain) }}"
     data-{{ controller }}-weekly-text-value="{{ 'crudit_ui.cron.summary.weekly'|trans({}, domain) }}"
     data-{{ controller }}-monthly-text-value="{{ 'crudit_ui.cron.summary.monthly'|trans({}, domain) }}"
@@ -43,7 +44,7 @@
     data-{{ controller }}-no-time-text-value="{{ 'crudit_ui.cron.summary.no_time'|trans({}, domain) }}"
     {%- if locale is not empty %} data-{{ controller }}-locale-value="{{ locale|replace({'_': '-'}) }}"{% endif %}
 >
-    <div class="crudit-ui-segmented crudit-ui-cron__frequency" role="radiogroup" aria-label="{{ 'crudit_ui.cron.frequency_group'|trans({}, domain) }}" hidden data-{{ controller }}-target="widget">
+    <div class="crudit-ui-segmented crudit-ui-cron__frequency" role="radiogroup" aria-label="{{ 'crudit_ui.cron.frequency_group'|trans({}, domain) }}"{% if required %} aria-required="true"{% endif %} hidden data-{{ controller }}-target="widget">
         {%- for frequency in frequencies -%}
             <label class="crudit-ui-segmented__option">
                 <input type="radio" class="crudit-ui-segmented__input" name="{{ id }}__frequency" value="{{ frequency }}"

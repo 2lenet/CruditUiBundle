@@ -342,7 +342,7 @@ try {
     assert.equal((await cron('kit-form-cron-weekly')).value, '5 14 * * 2');
     await page.click(`${weeklyRoot} .crudit-ui-segmented__option:has(input[value="custom"])`);
     weekly = await cron('kit-form-cron-weekly');
-    assert.deepEqual([weekly.custom, weekly.details, weekly.value], [true, false, '5 14 * * 2'], 'cron: Custom does not show the text input with the expression kept');
+    assert.deepEqual([weekly.custom, weekly.details, weekly.value, weekly.code], [true, false, '5 14 * * 2', '5 14 * * 2'], 'cron: Custom does not show the text input with the expression kept (and as code)');
     // An expression typed in Custom, of a form of the widget: read when Custom is left
     await page.$eval('#kit-form-cron-weekly_value', (input) => {
         input.value = '0 7 * * 3,5';
@@ -358,6 +358,19 @@ try {
     await page.click(`${weeklyRoot} .crudit-ui-segmented__option:has(input[value="daily"])`);
     weekly = await cron('kit-form-cron-weekly');
     assert.deepEqual([weekly.value, weekly.sentence], ['0 8 * * *', 'Every day at 8:00 AM'], 'cron: leaving Custom does not read an expression with zeros before');
+    // Day 7 is Sunday; the seven days are every day in the sentence
+    const typeCustom = async (expression) => {
+        await page.click(`${weeklyRoot} .crudit-ui-segmented__option:has(input[value="custom"])`);
+        await page.$eval('#kit-form-cron-weekly_value', (input, value) => {
+            input.value = value;
+        }, expression);
+        await page.click(`${weeklyRoot} .crudit-ui-segmented__option:has(input[value="weekly"])`);
+        return cron('kit-form-cron-weekly');
+    };
+    weekly = await typeCustom('0 8 * * 7');
+    assert.deepEqual([weekly.value, weekly.sentence], ['0 8 * * 0', 'Every Sunday at 8:00 AM'], 'cron: day 7 is not read as Sunday');
+    weekly = await typeCustom('0 8 * * 0,1,2,3,4,5,6');
+    assert.deepEqual([weekly.value, weekly.sentence], ['0 8 * * 0,1,2,3,4,5,6', 'Every day at 8:00 AM'], 'cron: the seven days are not told as every day');
     await page.click(`${weeklyRoot} .crudit-ui-segmented__option:has(input[value="none"])`);
     weekly = await cron('kit-form-cron-weekly');
     assert.deepEqual([weekly.custom, weekly.details, weekly.value], [false, false, ''], 'cron: None must empty the value');
@@ -372,8 +385,27 @@ try {
     assert.deepEqual(await monthlyRequired(), [true, 'true'], 'cron: the text input shown in Custom is not required');
     await page.click(`${monthlyRoot} .crudit-ui-segmented__option:has(input[value="monthly"])`);
     assert.deepEqual(await monthlyRequired(), [false, 'true'], 'cron: the text input hidden again keeps required');
+    // The controller connected again (Turbo cache, element moved) while the input is not required: Custom still makes it so
+    await page.$eval(monthlyRoot, (root) => {
+        const parent = root.parentNode;
+        const next = root.nextSibling;
+        root.remove();
+        return new Promise((resolve) => requestAnimationFrame(() => {
+            parent.insertBefore(root, next);
+            requestAnimationFrame(() => resolve());
+        }));
+    });
+    await page.click(`${monthlyRoot} .crudit-ui-segmented__option:has(input[value="custom"])`);
+    assert.deepEqual(await monthlyRequired(), [true, 'true'], 'cron: the controller connected again loses required');
+    await page.click(`${monthlyRoot} .crudit-ui-segmented__option:has(input[value="monthly"])`);
     const custom = await cron('kit-form-cron-custom');
     assert.deepEqual([custom.custom, custom.details, custom.value, custom.code], [true, false, '*/15 6-20 * * 1-5', '*/15 6-20 * * 1-5'], 'cron: an expression the widget cannot show is not opened in Custom, with its value shown');
+    // Trying another frequency does not lose the expression typed in Custom
+    const customRoot = '.crudit-ui-cron:has(#kit-form-cron-custom_value)';
+    await page.click(`${customRoot} .crudit-ui-segmented__option:has(input[value="daily"])`);
+    assert.equal((await cron('kit-form-cron-custom')).value, '0 8 * * *');
+    await page.click(`${customRoot} .crudit-ui-segmented__option:has(input[value="custom"])`);
+    assert.equal((await cron('kit-form-cron-custom')).value, '*/15 6-20 * * 1-5', 'cron: the expression typed in Custom is lost after trying another frequency');
 
     // List with search (combobox): the choices of the page filtered, Enter chooses (the form is not sent), Backspace
     // removes the last choice, Escape closes the list; the hidden <select> follows.

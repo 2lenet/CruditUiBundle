@@ -155,26 +155,38 @@ lazy`; CruditBundle: `CronExpressionType`) writes a recurrence in the real text 
 (`fieldset.crudit-ui-field.crudit-ui-field__group > legend.crudit-ui-label`, as CruditBundle does): a `<label for>`
 would point to the text input, hidden unless the frequency is Custom. In it:
 
-- a segmented control of the frequency, a radiogroup named "Frequency": None (not with `required`), Every day, Every
-  week, Every month, Custom;
+- a segmented control of the frequency, a radiogroup named "Frequency": None (not with `required`, the radiogroup is
+  then `aria-required`), Every day, Every week, Every month, Custom;
 - the days of the week, always Monday first whatever the language, each named in full, its short name shown ("Mo",
   "Tu"), the day of the month (1 to 28), the time;
 - a sentence ("Every Monday and Thursday at 8:30 AM", the time in the format of the language; `aria-live` on the
   sentence only, once written; `<id>_summary`, in the `aria-describedby` of the days and the time, so that "Choose at
-  least one day." is read on the day again) and the expression (`30 8 * * 1,4`), the value of the text input when the page loads.
+  least one day." is read on the day again; the seven days checked: "Every day at…") and the expression (`30 8 * * 1,4`),
+  the value of the text input.
 
 Expressions written: `m h * * *`, `m h * * 1,4`, `m h D * *`, an empty value for None. A week without a day, or an empty
 time: the sentence asks for it ("Choose at least one day.", "Choose a time."), the expression stays incomplete (four
 fields) and the server refuses it; the days are invalid (`aria-invalid`) while none is checked. Custom shows the text
 input, its expression kept as it is: an expression the widget cannot show (`*/15 6-20 * * 1-5`, `0 18 L * *`) is opened
-in Custom; leaving Custom reads the expression typed when it has one of the forms of the widget (`00 08 * * *` too),
-else the controls keep their state. The help and the error (`describedby`, `invalid`) are attached to every control.
+in Custom; leaving Custom reads the expression typed when it has one of the forms of the widget (`00 08 * * *` too, day
+`7` read as Sunday), else the controls keep their state. Coming back to Custom puts back the expression typed there:
+trying Every day on `*/15 6-20 * * 1-5` does not lose it. The help and the error (`describedby`, `invalid`) are attached to every control.
 
 Without JavaScript only the text input is shown and works (the controls have `hidden`, the controller takes it away).
 Only the text input is read by the form: the radios of the frequency have a name outside the form (`<id>__frequency`,
 sent with it, ignored by Symfony, which reads its own name), the other controls have none. The state of the widget is
-read by the server from the value (`state`: see the header of the template; CruditBundle reads it). The validation of
-the expression belongs to the server. A required text input is `required` only in Custom, when shown
+read by the server from the value (`state`: see the header of the template; CruditBundle reads it).
+
+**The template validates nothing.** A week without a day or an empty time sends an incomplete expression, on purpose: the
+server must refuse it. With CruditBundle, `CronExpressionType` adds the constraint `CronExpression`. If you render the
+template without this type, add a constraint yourself, or an invalid expression is saved.
+
+**Time zone.** The sentence says "at 8:30 AM" without a time zone: the widget does not know where the expression will
+run. It runs in the time zone of the code of the project that reads it (the scheduler, the crontab of the server…). If
+your users are not all in this time zone, say it in the help of the field ("Paris time").
+
+The controller reads whether the field is required from the value `required` set by the template, not from the input:
+it also works when the controller is connected again (Turbo cache, element moved). A required text input is `required` only in Custom, when shown
 (`aria-required="true"` always): hidden, it would stop the form in the browser with no message it can show (see
 [`novalidate`](#novalidate)); the server refuses an empty value.
 

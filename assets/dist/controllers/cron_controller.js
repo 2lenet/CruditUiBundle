@@ -3,19 +3,22 @@ import { Controller } from '@hotwired/stimulus';
 /*
  * Cron expression (templates/form/_cron.html.twig). The server renders the controls in the state read from the value;
  * this controller shows them (without JavaScript, only the text input), and on each change writes the expression in the
- * text input, which is what the form sends (required only in custom, when shown), then the sentence ("Every Monday and Thursday at 8:30 AM") and the
- * expression. When the page loads, the expression shown is the value of the text input, as it will be sent.
+ * text input, which is what the form sends (required only in custom, when shown: the value `required` set by the
+ * template says whether the field is required, the attribute of the input changes), then the sentence ("Every Monday and
+ * Thursday at 8:30 AM") and the expression, also in custom (the value of the text input, as it will be sent).
  *
  * Frequencies: none (empty value), daily ("m h * * *"), weekly ("m h * * 1,4"), monthly ("m h D * *", D from 1 to 28),
  * custom (the text input, the expression kept as it is). A week without a day, or an empty time: the sentence asks for
  * it and the expression stays incomplete (four fields), refused by the server. Leaving custom reads the expression
- * typed when it has one of the forms of the widget, else the controls keep their state. The names of the days, the list
+ * typed when it has one of the forms of the widget, else the controls keep their state; coming back to custom puts back
+ * the expression typed there. Day 7 is read as Sunday (0). The seven days chosen: "Every day" in the sentence. The names of the days, the list
  * and the time come from Intl, in the locale of the request.
  */
 export default class extends Controller {
     static targets = ['widget', 'frequency', 'details', 'days', 'day', 'monthDay', 'monthDayInput', 'time', 'sentence', 'code', 'custom'];
     static values = {
         frequency: String,
+        required: Boolean,
         locale: String,
         dailyText: String,
         weeklyText: String,
@@ -28,8 +31,8 @@ export default class extends Controller {
         // Invalid as sent to the server: the controls keep their aria-invalid whatever is chosen.
         this.serverInvalid = this.element.classList.contains('crudit-ui-cron--invalid');
         // A required text input hidden would stop the form in the browser, with no message it can show (it cannot
-        // focus it): required only when shown, the server refuses an empty value.
-        this.required = this.field.required;
+        // focus it): required only when shown, the server refuses an empty value. Read from the value set by the
+        // template, not from the input: show() changes it, and a controller connected again (Turbo cache) would lose it.
         if (this.required) {
             this.field.setAttribute('aria-required', 'true');
         }
@@ -43,16 +46,29 @@ export default class extends Controller {
     change(event) {
         const previous = this.frequencyValue;
         this.frequencyValue = this.frequencyTargets.find(radio => radio.checked)?.value ?? 'none';
-        if (previous === 'custom' && this.frequencyValue !== 'custom' && event?.target?.type === 'radio') {
+        const radio = event?.target?.type === 'radio';
+        if (previous === 'custom' && this.frequencyValue !== 'custom' && radio) {
+            // Kept to be put back when custom is chosen again: trying another frequency does not lose it.
+            this.lastCustom = this.field.value;
             this.read(this.field.value.trim());
         }
         this.show();
         if (this.frequencyValue !== 'custom') {
-            this.field.value = this.expression();
-            this.field.dispatchEvent(new Event('input', {bubbles: true}));
-            this.field.dispatchEvent(new Event('change', {bubbles: true}));
+            this.write(this.expression());
+        } else if (previous !== 'custom' && radio && this.lastCustom !== undefined) {
+            this.write(this.lastCustom);
         }
-        this.writeSummary(this.frequencyValue === 'custom' ? '' : this.field.value);
+        this.writeSummary(this.field.value.trim());
+    }
+
+    write(value) {
+        this.field.value = value;
+        this.field.dispatchEvent(new Event('input', {bubbles: true}));
+        this.field.dispatchEvent(new Event('change', {bubbles: true}));
+    }
+
+    get required() {
+        return this.requiredValue;
     }
 
     show() {
@@ -76,7 +92,7 @@ export default class extends Controller {
     // The controls from an expression of one of the forms of the widget ("00 08 * * *" too); another expression leaves
     // them as they are.
     read(expression) {
-        const match = /^([0-5]?\d) ([01]?\d|2[0-3]) (\*|0?[1-9]|1\d|2[0-8]) \* (\*|[0-6](?:,[0-6])*)$/.exec(expression);
+        const match = /^([0-5]?\d) ([01]?\d|2[0-3]) (\*|0?[1-9]|1\d|2[0-8]) \* (\*|[0-7](?:,[0-7])*)$/.exec(expression);
         if (!match) {
             return;
         }
@@ -87,7 +103,8 @@ export default class extends Controller {
             this.monthDayInputTarget.value = String(Number(day));
         }
         if (day === '*' && weekDays !== '*') {
-            const days = weekDays.split(',');
+            // 7 is Sunday too
+            const days = weekDays.split(',').map(day => (day === '7' ? '0' : day));
             this.dayTargets.forEach((box) => {
                 box.checked = days.includes(box.value);
             });
@@ -131,7 +148,7 @@ export default class extends Controller {
             return this.noTimeTextValue;
         }
         const time = this.formatTime(this.time);
-        if (this.frequencyValue === 'daily') {
+        if (this.frequencyValue === 'daily' || (this.frequencyValue === 'weekly' && this.days.length === 7)) {
             return this.dailyTextValue.replace('%time%', time);
         }
         if (this.frequencyValue === 'weekly') {
