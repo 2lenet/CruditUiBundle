@@ -81,6 +81,7 @@ Flex does not create the Stimulus configuration of a project that did not have t
             "collection": {"enabled": true, "fetch": "lazy"},
             "color-code": {"enabled": true, "fetch": "eager"},
             "combobox": {"enabled": true, "fetch": "lazy"},
+            "cron": {"enabled": true, "fetch": "lazy"},
             "dialog": {"enabled": true, "fetch": "eager"},
             "disclosure": {"enabled": true, "fetch": "eager"},
             "dropdown": {"enabled": true, "fetch": "eager"},
@@ -88,7 +89,8 @@ Flex does not create the Stimulus configuration of a project that did not have t
             "tabs": {"enabled": true, "fetch": "eager"},
             "theme": {"enabled": true, "fetch": "eager"},
             "toggletip": {"enabled": true, "fetch": "eager"},
-            "tooltip": {"enabled": true, "fetch": "eager"}
+            "tooltip": {"enabled": true, "fetch": "eager"},
+            "translatable": {"enabled": true, "fetch": "lazy"}
         }
     },
     "entrypoints": []
