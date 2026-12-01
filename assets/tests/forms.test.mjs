@@ -66,3 +66,12 @@ test('an invalid cron expression has the border of an error on its controls, not
     assert.ok(css.includes(".crudit-ui-cron__day-input[aria-invalid=true]:not(:checked)+.crudit-ui-cron__day-label{border-color:var(--c-danger-solid)}"));
     assert.match(css, /\.crudit-ui-cron--invalid \.crudit-ui-cron__frequency,[^{]*\{border-color:var\(--c-danger-solid\)\}/);
 });
+
+test('the file input covers its drop zone, transparent, and the zone shows its focus', () => {
+    assert.ok(css.includes('.crudit-ui-file__input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}'));
+    assert.ok(css.includes('.crudit-ui-file__zone:has(.crudit-ui-file__input:focus-visible){border-color:var(--c-focus);outline:var(--focus-ring-width) solid var(--c-focus);outline-offset:0}'));
+});
+
+test('on a wide screen, the labels of a collection are shown on its first line only, still read on the others', () => {
+    assert.match(css, /@media\(min-width: 768px\)\{\.crudit-ui-collection__row:not\(:first-child\) \.crudit-ui-collection__fields>\.crudit-ui-field \.crudit-ui-label\{position:absolute;width:1px;height:1px;/);
+});
