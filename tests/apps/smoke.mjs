@@ -697,6 +697,17 @@ try {
     await page.reload({waitUntil: 'networkidle0'});
     assert.equal((await selected()).tab, 'kit-tabs-tab-parts', 'tabs: a reload does not open the tab of the address');
 
+    // Tabs from a loop (content): the ids "1" and "01" are two tabs, one selected and one panel shown, by the address
+    // and by a click.
+    const areas = async () => page.evaluate(() => ({
+        tabs: [...document.querySelectorAll('#kit-area [aria-selected="true"]')].map((tab) => tab.id),
+        panels: [...document.querySelectorAll('#kit-area [role="tabpanel"]:not([hidden])')].map((panel) => panel.id),
+    }));
+    await page.goto(new URL('crudit-ui/kit?kit-area=01', url).href, {waitUntil: 'networkidle0'});
+    assert.deepEqual(await areas(), {tabs: ['kit-area-tab-01'], panels: ['kit-area-panel-01']}, 'tabs from a loop: "01" of the address selects another tab too');
+    await page.click('#kit-area-tab-1');
+    assert.deepEqual(await areas(), {tabs: ['kit-area-tab-1'], panels: ['kit-area-panel-1']}, 'tabs from a loop: a click on "1" shows another panel too');
+
     // Right to left, → goes to the previous tab, as on the screen.
     await page.goto(new URL('crudit-ui/kit/ar', url).href, {waitUntil: 'networkidle0'});
     await page.focus('#kit-tabs-tab-general');

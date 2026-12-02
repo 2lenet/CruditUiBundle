@@ -2,19 +2,24 @@
  # Tabs, ARIA pattern: a tablist, one tab per entry, one tabpanel per tab. All the panels are rendered by the server,
  # only the selected one is shown: the page is right before the JavaScript.
  #
- # Props: id (base of the ids), label (name of the tablist), tabs (list of {id, label, count?, content?}; without
- # content, each id names the block of its panel: letters, digits and _, starting with a letter or _, as a Twig block;
- # content: the panel given as a value, for a list of tabs known only when the page is rendered: printed as it is when
- # captured by {% set x %}…{% endset %}, escaped otherwise: a string, |raw in the hash, include() before Twig 3.28;
- # null: an empty panel; ids unique in the list), selected (the first tab if unknown), urlParam (null: the address follows the tab,
- # ?<urlParam>=<id>, and a valid value in the address wins over selected).
+ # Props: id (base of the ids), label (name of the tablist), tabs (list of {id, label, count?, content?}; ids unique,
+ # without space; without content, each id names the block of its panel, as a Twig block; content: the panel given as
+ # a value, see docs/components.md), selected (the first tab if unknown), urlParam (null: the address follows the
+ # tab, ?<urlParam>=<id>, and a valid value in the address wins over selected).
  # Blocks: one per tab without the key content, named by its id. Controller: tabs. Contract: docs/components.md.
  #}
 {% props id, label, tabs, selected = null, urlParam = null %}
-{%- set ids = tabs|map(tab => tab.id) -%}
-{#- all[…], not get(): get() throws (error 500) on an array typed in the address (?tab[]=x), which `in ids` rejects. -#}
+{#- The ids as strings, compared with `same as`: == and `in` compare loosely ("1" == "01", "1e1" == "10"), two tabs
+ # would be selected. An integer id (a code from the database) is still chosen by the address (a string). -#}
+{%- set ids = tabs|map(tab => tab.id ~ '') -%}
+{%- do ui_tabs_check_ids(id, ids) -%}
+{#- all[…], not get(): get() throws (error 500) on an array typed in the address (?tab[]=x); an array is ignored (~
+ # would make it "Array", with a warning). -#}
 {%- set fromUrl = urlParam is not null and app.request is not null ? (app.request.query.all[urlParam] ?? null) : null -%}
-{%- set selected = fromUrl in ids ? fromUrl : (selected in ids ? selected : ids|first) -%}
+{%- set fromUrl = fromUrl is iterable ? null : fromUrl -%}
+{%- set selected = (fromUrl is not null and ids|filter(i => i is same as(fromUrl ~ ''))|length)
+    ? fromUrl ~ ''
+    : ((selected is not null and ids|filter(i => i is same as(selected ~ ''))|length) ? selected ~ '' : ids|first) -%}
 {%- set defaults = {id: id, class: 'crudit-ui-tabs', 'data-controller': '2lenet--crudit-ui-bundle--tabs'} -%}
 {%- if urlParam is not null -%}
     {%- set defaults = defaults|merge({'data-2lenet--crudit-ui-bundle--tabs-url-param-value': urlParam}) -%}
@@ -22,7 +27,7 @@
 <div {{ attributes.defaults(defaults) }}>
     <div class="crudit-ui-tabs__list" role="tablist" aria-label="{{ label }}" data-action="keydown->2lenet--crudit-ui-bundle--tabs#keydown">
         {%- for tab in tabs -%}
-            {%- set active = tab.id == selected -%}
+            {%- set active = (tab.id ~ '') is same as(selected) -%}
             <button type="button" class="crudit-ui-tabs__tab" role="tab" id="{{ id }}-tab-{{ tab.id }}" aria-selected="{{ active ? 'true' : 'false' }}" aria-controls="{{ id }}-panel-{{ tab.id }}" tabindex="{{ active ? '0' : '-1' }}" data-2lenet--crudit-ui-bundle--tabs-target="tab" data-2lenet--crudit-ui-bundle--tabs-id-param="{{ tab.id }}" data-action="2lenet--crudit-ui-bundle--tabs#select">
                 {{- tab.label -}}
                 {#- A space before the count: "Parts 3" is read, not "Parts3". Read as it is, like the count of a button. -#}
@@ -31,7 +36,7 @@
         {%- endfor -%}
     </div>
     {%- for tab in tabs -%}
-        <div class="crudit-ui-tabs__panel" role="tabpanel" id="{{ id }}-panel-{{ tab.id }}" aria-labelledby="{{ id }}-tab-{{ tab.id }}" tabindex="0" data-2lenet--crudit-ui-bundle--tabs-target="panel"{% if tab.id != selected %} hidden{% endif %}>
+        <div class="crudit-ui-tabs__panel" role="tabpanel" id="{{ id }}-panel-{{ tab.id }}" aria-labelledby="{{ id }}-tab-{{ tab.id }}" tabindex="0" data-2lenet--crudit-ui-bundle--tabs-target="panel"{% if not ((tab.id ~ '') is same as(selected)) %} hidden{% endif %}>
             {#- Not |raw: a string is escaped, a capture (a Markup) is printed as it is. The key, not its value: content
              # null is an empty panel, not the error of a missing block. -#}
             {{- tab.content is defined ? tab.content : block(tab.id) -}}

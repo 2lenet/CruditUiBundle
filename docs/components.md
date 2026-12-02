@@ -558,8 +558,11 @@ printed as it is whatever the version of Twig.** Anything else is escaped, shown
 straight in `content` (it is safe only when printed at once, not kept in a variable or a hash), and `include()` put
 straight in `content` before Twig 3.28 (it returns a `Markup` since 3.28 only; the bundle accepts Twig 3.21).
 `content: null` is an empty panel (a tab without the key `content` needs its block). The `id` is then free, as long
-as it is a valid part of an HTML id (no space) and **unique in the list** (tabs made from records: two with the same
-code would give the same ids). Tabs with `content` and tabs with a block can be mixed.
+as it is a valid part of an HTML id (**no space**: `aria-controls` is a list of ids separated by spaces) and **unique
+in the list** (tabs made from records: two with the same code would give the same ids). In debug (`kernel.debug`), an
+empty id, an id with a space or the same id twice throws a `LogicException`; in production they are not checked. Ids
+are compared as strings and exactly: `1` and `01` are two tabs, and an integer id is chosen by the address
+(`?tab=2024`). Tabs with `content` and tabs with a block can be mixed.
 
 ```twig
 {%- set tabs = [] -%}

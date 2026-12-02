@@ -11,6 +11,7 @@ use Lle\CruditUiBundle\Twig\FormatExtension;
 use Lle\CruditUiBundle\Twig\IconExtension;
 use Lle\CruditUiBundle\Twig\LocaleExtension;
 use Lle\CruditUiBundle\Twig\PagerExtension;
+use Lle\CruditUiBundle\Twig\TabsExtension;
 use Lle\CruditUiBundle\Twig\ThemeExtension;
 use Symfony\Component\DependencyInjection\Loader\Configurator\ContainerConfigurator;
 
@@ -41,6 +42,9 @@ return static function (ContainerConfigurator $container): void {
     $services->set(ThemeExtension::class);
 
     $services->set(PagerExtension::class);
+
+    $services->set(TabsExtension::class)
+        ->arg('$debug', param('kernel.debug'));
 
     $services->set(RequestLocale::class)
         ->arg('$defaultLocale', param('kernel.default_locale'));

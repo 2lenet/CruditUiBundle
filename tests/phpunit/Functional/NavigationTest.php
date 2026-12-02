@@ -29,11 +29,13 @@ class NavigationTest extends TestCase
         TWIG;
 
     private const TABS_WITHOUT_BLOCKS = <<<'TWIG'
-        <twig:LleCruditUi:Tabs id="visit" label="Visit" :tabs="tabs" :urlParam="urlParam ?? null"/>
+        <twig:LleCruditUi:Tabs id="visit" label="Visit" :tabs="tabs" :selected="selected ?? null" :urlParam="urlParam ?? null"/>
         TWIG;
 
     // The pattern of docs/components.md: the panels captured in a loop; and |raw straight in the hash (escaped: raw is
-    // safe only when printed at once; include() in the hash is too before Twig 3.28, a Markup since)
+    // safe only when printed at once; include() in the hash is too before Twig 3.28, a Markup since). The line of |raw
+    // checks a behaviour of Twig, not of the component, kept to show the trap of the documentation: it would fail if
+    // Twig changed it.
     private const TABS_FROM_A_LOOP = <<<'TWIG'
         {%- set tabs = [] -%}
         {%- for section in sections -%}
@@ -272,6 +274,58 @@ class NavigationTest extends TestCase
 
         self::assertSame('true', $tabs->querySelector('#visit-tab-2024')?->getAttribute('aria-selected'));
         self::assertSame(['visit-panel-2024'], $this->ids($tabs->querySelectorAll('[role="tabpanel"]:not([hidden])')));
+    }
+
+    public function testIdsComparedAsStringsAndExactly(): void
+    {
+        // Codes of départements: "1" == "01" for ==, both tabs would be selected
+        $departements = ['tabs' => [
+            ['id' => '1', 'label' => 'Ain', 'content' => 'Ain'],
+            ['id' => '01', 'label' => 'Ain (01)', 'content' => 'Ain (01)'],
+        ]];
+        $tabs = $this->element(self::TABS_WITHOUT_BLOCKS, 'div', $this->context($departements + ['selected' => '01']));
+        self::assertSame(['visit-tab-01'], $this->ids($tabs->querySelectorAll('[role="tab"][aria-selected="true"]')));
+        self::assertSame(['visit-panel-01'], $this->ids($tabs->querySelectorAll('[role="tabpanel"]:not([hidden])')));
+
+        $tabs = $this->tabsOfRequest('/visit?tab=01', $departements + ['urlParam' => 'tab'], self::TABS_WITHOUT_BLOCKS);
+        self::assertSame(['visit-tab-01'], $this->ids($tabs->querySelectorAll('[role="tab"][aria-selected="true"]')));
+        self::assertSame(['visit-panel-01'], $this->ids($tabs->querySelectorAll('[role="tabpanel"]:not([hidden])')));
+
+        // "1e1" == "10" for == (two numbers): not the tab 10, the first one
+        $tabs = $this->tabsOfRequest('/visit?tab=1e1', ['urlParam' => 'tab', 'tabs' => [
+            ['id' => '9', 'label' => '9', 'content' => '9'],
+            ['id' => '10', 'label' => '10', 'content' => '10'],
+        ]], self::TABS_WITHOUT_BLOCKS);
+        self::assertSame(['visit-tab-9'], $this->ids($tabs->querySelectorAll('[role="tab"][aria-selected="true"]')));
+
+        // An array typed in the address: ignored, not "Array"
+        $tabs = $this->tabsOfRequest('/visit?tab[]=01', $departements + ['urlParam' => 'tab', 'selected' => '01'], self::TABS_WITHOUT_BLOCKS);
+        self::assertSame(['visit-tab-01'], $this->ids($tabs->querySelectorAll('[role="tab"][aria-selected="true"]')));
+    }
+
+    /**
+     * @return iterable<string, array{list<array{id: int|string, label: string, content: string}>, string}>
+     */
+    public static function idsThatBreakTheTabs(): iterable
+    {
+        yield 'the same id twice' => [[['id' => 'a', 'label' => 'A', 'content' => 'A'], ['id' => 'a', 'label' => 'B', 'content' => 'B']], 'two tabs of id "a"'];
+        // 1 and "1" give the same ids in the page
+        yield 'an integer and its string' => [[['id' => 1, 'label' => 'A', 'content' => 'A'], ['id' => '1', 'label' => 'B', 'content' => 'B']], 'two tabs of id "1"'];
+        // aria-controls="visit-panel-a b" names two elements
+        yield 'a space' => [[['id' => 'a b', 'label' => 'A', 'content' => 'A']], 'The tab "a b"'];
+        yield 'empty' => [[['id' => '', 'label' => 'A', 'content' => 'A']], 'The tab ""'];
+    }
+
+    /**
+     * @param list<array{id: int|string, label: string, content: string}> $tabs
+     */
+    #[DataProvider('idsThatBreakTheTabs')]
+    public function testIdsThatBreakTheTabsFailInDebug(array $tabs, string $message): void
+    {
+        $this->expectException(RuntimeError::class);
+        $this->expectExceptionMessage($message);
+
+        $this->element(self::TABS_WITHOUT_BLOCKS, 'div', ['tabs' => $tabs]);
     }
 
     public function testCountOfATab(): void
