@@ -39,4 +39,20 @@ class TabsExtensionTest extends TestCase
 
         (new TabsExtension(true))->checkIds('visit', ['a b']);
     }
+
+    public function testAnIdOfTheTabsWithASpaceFailsInDebug(): void
+    {
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage('The Tabs "visit tabs" have an id that is empty or has a space');
+
+        (new TabsExtension(true))->checkIds('visit tabs', ['a']);
+    }
+
+    public function testAnEmptyIdOfTheTabsFailsInDebug(): void
+    {
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage('The Tabs "" have an id that is empty or has a space');
+
+        (new TabsExtension(true))->checkIds('', ['a']);
+    }
 }

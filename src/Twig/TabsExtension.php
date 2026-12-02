@@ -20,13 +20,20 @@ class TabsExtension
     /**
      * @param list<string> $ids the ids of the tabs, as strings
      *
-     * @throws \LogicException in debug, if an id is empty, has a space or is given twice
+     * @param string $tabs the id of the Tabs, base of the ids of the tabs and panels
+     *
+     * @throws \LogicException in debug, if the id of the Tabs or of a tab is empty or has a space, or a tab id is given
+     *                         twice
      */
     #[AsTwigFunction('ui_tabs_check_ids')]
     public function checkIds(string $tabs, array $ids): void
     {
         if (!$this->debug) {
             return;
+        }
+
+        if ('' === $tabs || 1 === preg_match('/\s/u', $tabs)) {
+            throw new \LogicException(\sprintf('The Tabs "%s" have an id that is empty or has a space: it is the base of the ids of the tabs and panels, aria-controls and aria-labelledby are lists of ids separated by spaces.', $tabs));
         }
 
         $seen = [];

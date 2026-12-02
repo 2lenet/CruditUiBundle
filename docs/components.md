@@ -546,7 +546,7 @@ the page; only the selected one is shown.
 
 | Prop | Type | Default | |
 |---|---|---|---|
-| `id` | string | required | base of the ids: `<id>-tab-<tab>`, `<id>-panel-<tab>` |
+| `id` | string | required | base of the ids: `<id>-tab-<tab>`, `<id>-panel-<tab>`; not empty, without space (in debug, a `LogicException`, as for the id of a tab) |
 | `label` | string | required | name of the list of tabs, read by screen readers |
 | `tabs` | list of `{id, label, count?, content?}` | required | without `content`, `id` names the block of the panel: letters, digits and `_`, starting with a letter or `_`, as a Twig block (`2024` or `1_general` cannot name a block). A tab without its block is an error of Twig (`Block "parts" … does not exist`). `count`: a counter after the label, read with it (`Parts 3`), like the one of a button; `0` is shown. `content`: the panel given as a value, in place of its block (see below) |
 | `selected` | string | the first tab | id of the selected tab; an unknown id gives the first one |

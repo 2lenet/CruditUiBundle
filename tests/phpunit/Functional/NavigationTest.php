@@ -328,6 +328,15 @@ class NavigationTest extends TestCase
         $this->element(self::TABS_WITHOUT_BLOCKS, 'div', ['tabs' => $tabs]);
     }
 
+    public function testAnIdOfTheTabsWithASpaceFailsInDebug(): void
+    {
+        // aria-controls="visit tabs-panel-a" names two elements
+        $this->expectException(RuntimeError::class);
+        $this->expectExceptionMessage('The Tabs "visit tabs"');
+
+        $this->element('<twig:LleCruditUi:Tabs id="visit tabs" label="Visit" :tabs="tabs"/>', 'div', ['tabs' => [['id' => 'a', 'label' => 'A', 'content' => 'A']]]);
+    }
+
     public function testCountOfATab(): void
     {
         $tabs = $this->tabs(['tabs' => [
