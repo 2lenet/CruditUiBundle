@@ -45,6 +45,22 @@
     <twig:block name="history"><p>Created, then planned.</p></twig:block>
 </twig:LleCruditUi:Tabs>
 
+<h3 class="crudit-ui-kit__subtitle">Tabs from a loop</h3>
+<p class="crudit-ui-kit__text">Tabs known only when the page is rendered (one per record): no block, each panel captured and given in <code>content</code>. The ids are compared as strings and exactly: <code>1</code> and <code>01</code> are two tabs (<code>?kit-area=01</code>).</p>
+{%- set areas = [
+    {code: '1', label: 'Zone 1', sites: ['Lille', 'Roubaix']},
+    {code: '01', label: 'Ain', sites: ['Bourg-en-Bresse']},
+    {code: '59', label: 'Nord', sites: []},
+] -%}
+{%- set areaTabs = [] -%}
+{%- for area in areas -%}
+    {%- set content -%}
+        {%- if area.sites is empty -%}<p>No site.</p>{%- else -%}<ul>{% for site in area.sites %}<li>{{ site }}</li>{% endfor %}</ul>{%- endif -%}
+    {%- endset -%}
+    {%- set areaTabs = areaTabs|merge([{id: area.code, label: area.label, count: area.sites|length, content: content}]) -%}
+{%- endfor %}
+<twig:LleCruditUi:Tabs id="kit-area" label="Areas" urlParam="kit-area" :tabs="areaTabs"/>
+
 <h3 class="crudit-ui-kit__subtitle">Many tabs</h3>
 <p class="crudit-ui-kit__text">They wrap on a phone: all of them stay visible.</p>
 <twig:LleCruditUi:Tabs id="kit-many-tabs" label="Customer" :tabs="[
