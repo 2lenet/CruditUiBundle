@@ -153,6 +153,15 @@ class FormActionsTest extends TestCase
         self::assertNull($root?->querySelector('h2'));
     }
 
+    public function testTheLevelOfTheTitleStaysBetweenTwoAndSix(): void
+    {
+        $errors = ':errors="[{message: \'Name is required.\', target: \'visit_name\'}]"';
+
+        self::assertNotNull($this->summary(':level="9" ' . $errors)?->querySelector('h6'), 'h9 does not exist');
+        self::assertNotNull($this->summary(':level="0" ' . $errors)?->querySelector('h2'), 'h0 does not exist');
+        self::assertNotNull($this->summary(':level="1" ' . $errors)?->querySelector('h2'), 'one h1 per page');
+    }
+
     public function testTheTitleOfTheProjectAndTheEscapingOfTheMessages(): void
     {
         $root = $this->summary('title="The visit was not saved" :errors="errors"', ['errors' => [['message' => '<b>x</b> & y', 'target' => 'a"b']]]);

@@ -1,6 +1,7 @@
 import { Controller } from '@hotwired/stimulus';
 
 const SUMMARY = '2lenet--crudit-ui-bundle--error-summary';
+let uid = 0;
 
 /*
  * Form validation (lot 3.2.d), on the <form> (attributes: `ui_form_attr()`, which also set `novalidate`: the browser
@@ -28,7 +29,11 @@ const SUMMARY = '2lenet--crudit-ui-bundle--error-summary';
  *   is refused all the same.
  *
  * A field hidden (another tab, a closed section) is checked like the others; its link in the summary shows it first
- * (`crudit-ui:reveal`).
+ * (`crudit-ui:reveal`: translatable, tabs and disclosure listen to it).
+ *
+ * The summary (Form:ErrorSummary) of the server must be **inside the `<form>`**, where this controller looks for it (to
+ * replace it and to follow the fields as they are corrected); one above the form would stay beside the client's.
+ * A field that cannot be validated (`willValidate` false: disabled, in a disabled fieldset, read-only) is not checked.
  */
 export default class extends Controller {
     static values = { messages: Object, submitted: Boolean };
@@ -59,9 +64,10 @@ export default class extends Controller {
         const seen = new Set();
 
         return [...this.form.elements].filter((element) => {
-            if (!['INPUT', 'SELECT', 'TEXTAREA'].includes(element.tagName) || element.disabled || !element.id && !element.name) {
+            if (!['INPUT', 'SELECT', 'TEXTAREA'].includes(element.tagName) || !element.willValidate || !element.id && !element.name) {
                 return false;
             }
+            // willValidate: not a disabled field (nor one of a disabled fieldset), a read-only field, a button, a hidden input.
             if (['hidden', 'submit', 'button', 'image', 'reset'].includes(element.type) || element.hasAttribute('data-crudit-ui-novalidate')) {
                 return false;
             }
@@ -269,7 +275,7 @@ export default class extends Controller {
         const messages = this.messagesValue;
         const level = messages.level ?? 2;
         const count = errors.length;
-        const base = `${this.form.id || 'form'}-errors`;
+        const base = `${this.form.id || `form-${++uid}`}-errors`;
         const summary = document.createElement('div');
         summary.className = 'crudit-ui-error-summary';
         summary.setAttribute('role', 'alert');

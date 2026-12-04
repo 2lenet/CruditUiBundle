@@ -327,9 +327,12 @@ back in the summary of the page sent back (`Form:ErrorSummary`). The messages ar
 de / it), never the browser's, and name the field (its label without the star, or the legend of a group of radios) and its
 limit; the `title` of an input with a `pattern` follows its message. A required field that the markup cannot make `required`
 (a translated field in a hidden panel, a combobox, a cron expression) has `aria-required="true"`: an empty value is refused all
-the same. `data-crudit-ui-novalidate` on a field leaves it out; `formnovalidate` on a button sends without checking. A field whose `aria-invalid`
+the same. A field that cannot be validated (`willValidate` false: disabled, in a disabled `fieldset`, read-only) is not checked. `data-crudit-ui-novalidate` on a field leaves it out; `formnovalidate` on a button sends without checking. A field whose `aria-invalid`
 is set and removed by another controller (a format helper that checks an address) carries `data-crudit-ui-validity-owned`: `form-validate`
 still checks its attributes, but never clears a state that is not its own.
+
+**Put `Form:ErrorSummary` inside the `<form>`**: `form-validate` looks for the summary of the server there, to replace it and to follow the
+fields as they are corrected. One placed above the form would stay beside the one of the client.
 
 When the form is refused, each field in error has its border, its icon and its message under it (`<id>_error`, in
 `aria-describedby`, with `aria-invalid`), and the summary is built at the top of the form and takes the focus. After a first try
@@ -343,8 +346,13 @@ are compared with those of the load; a change put back is not a change. Until th
 controllers write at their connection is the starting point, so a form never starts modified. Said by `data-form-dirty` on the
 form and the event `crudit-ui:form-dirty`. Closing the tab, reloading, Back: the native warning of the browser. A click on a link
 of the application (the Cancel link included) or a visit of Turbo (`turbo:before-visit`): the dialog of `Form:Actions` (focus on
-"Stay on the form"; Escape stays; "Leave without saving" follows the link, with `Turbo.visit()` when Turbo is there). A link with a
-target, a download, a modifier key, an anchor of the same page, `mailto:` or `tel:` is not a leaving. Sending is never a leaving:
+"Stay on the form"; Escape stays; "Leave without saving" clicks the link again, so its own attributes stay: `data-turbo-method`,
+`data-turbo="false"`; a visit with no link is made by `Turbo.visit()`). The click is heard after the controllers of the link have run
+(a link that opens a modal is not held). A link with a target, a download, a modifier key, an anchor of the same page, `mailto:`
+or `tel:`, or that only navigates a Turbo Frame, is not a leaving. **Without the dialog** (no `Form:Actions`, or `:guard="false"`)
+a click on a link is left to the browser, whose native warning stands; a visit of Turbo, which never raises it, is confirmed with
+`window.confirm()`. Sending is never a leaving:
 the warning is lifted when the form is sent, back if a listener cancels the sending or if Turbo's answer keeps the page. Another
-form of the page (a search, a logout by POST) is not held, the browser warns natively. A page restored by the browser or Turbo takes
-the values it shows as its starting point.
+form of the page (a search, a logout by POST) is not held, the browser warns natively. A page restored from the cache of the browser takes the
+values it shows as its starting point. With Turbo, a form left with unsaved changes (after "Leave") is stored as modified in the
+snapshot: Back restores what was typed, and the draft stays guarded.

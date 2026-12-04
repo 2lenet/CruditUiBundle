@@ -522,6 +522,8 @@ bundle: use it for a FAQ too (no styled `<details>`), the look stays the same ev
 
 Block: `content`, the panel. The button is a `<button type="button">` with `aria-expanded` and `aria-controls`: Enter
 and Space work, and the focus stays on it. The server renders the state: the page is right before the JavaScript.
+A disclosure that holds the field a link of the summary of the errors leads to is opened (event `crudit-ui:reveal`).
+
 A closed panel has the class `crudit-ui-disclosure__panel--closed`, not the `hidden` attribute: `[hidden]` of the
 reset is `!important`, the print could not open it. **Printed open.** The state is not remembered.
 
@@ -576,7 +578,9 @@ are compared as strings and exactly: `1` and `01` are two tabs, and an integer i
 
 Keyboard: Tab reaches the selected tab only, then the panel (`tabindex="0"`, as the ARIA pattern advises: a panel that starts with text is reached too; in a panel that starts with a field, it is one more stop before the field). ← and → select the next or previous tab at once (they
 follow the screen: right to left, → goes to the previous tab), and loop; Home and End go to the first and the last
-one. Controller `2lenet--crudit-ui-bundle--tabs`, event `2lenet--crudit-ui-bundle--tabs:change` (`detail.id`).
+one. The tab whose panel holds the field a link of the summary of the errors leads to is shown (event `crudit-ui:reveal`).
+
+Controller `2lenet--crudit-ui-bundle--tabs`, event `2lenet--crudit-ui-bundle--tabs:change` (`detail.id`).
 
 **The tab chosen by the server.** With `urlParam`, the component reads the parameter of the request: a valid tab
 in the address wins over `selected`, and a reload, a bookmark or a shared link opens the same tab. After a form saved
@@ -1054,8 +1058,8 @@ A `<div role="alert" tabindex="-1">` with a title (`<h2>`, or `level="3"` under 
 / "N errors prevent saving" (`title` to replace it; `focus: false` for a page that shows several summaries, as the kit), then **one link per error**: `href="#<target>"` leads to the field without
 JavaScript. The controller `error-summary` **takes the focus when it is shown** (a `role="alert"` present at the load is not always
 read, the focus makes the title read), sends the focus of a link to its field (it fires `crudit-ui:reveal` on the field first, for
-a field hidden in a tab or a closed section), and `resolve(target)` removes the entry of a field that is valid again and says how
-many are left ("2 errors left", then "No error left" and the summary goes away).
+a field hidden in a tab or a closed section: the controllers `translatable`, `tabs` and `disclosure` listen to it), and `resolve(target)` removes the entry of a field that is valid again and says how
+many are left ("2 errors left", then "No error left" and the summary goes away). Place it **inside the `<form>`**: `form-validate` looks for the summary of the server there.
 
 ### LleCruditUi:Kit:Section
 

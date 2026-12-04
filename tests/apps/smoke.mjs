@@ -2270,6 +2270,7 @@ try {
     assert.ok((await barSent())[0].includes('visit_search=ab') && (await barSent())[0].includes('visit_filter=filter'), 'filter bar: the search is sent with the others');
     await page.evaluate(() => { window.__sent = []; });
     await page.click(`${barForm} ul.crudit-ui-chips button.crudit-ui-chip__remove`);
+    await page.waitForFunction(() => window.__sent.length === 1, {timeout: 3000});
     assert.deepEqual((await barSent())[0]?.filter((entry) => entry.startsWith('filter_visit_title')), ['filter_visit_title_op=contains', 'filter_visit_title_value='], 'filter bar: a chip empties its filter and keeps its condition');
     await page.evaluate(() => { window.__sent = []; });
     await page.click(`${barForm} .crudit-ui-filter-bar__quick-button`);
@@ -2337,6 +2338,7 @@ try {
         radio.dispatchEvent(new Event('input', {bubbles: true}));
     });
     await page.click(`${barForm} ul.crudit-ui-chips button.crudit-ui-chip__remove`);
+    await page.waitForFunction(() => window.__sent.length === 1, {timeout: 3000});
     assert.deepEqual((await barSent())[0]?.filter((entry) => entry.startsWith('filter_visit_title')), ['filter_visit_title_op=contains', 'filter_visit_title_value='], 'filter bar: the chip of an "is empty" filter gives back a condition with a value');
 
     // What depends on a restored value follows: "is empty" hides the input, a period tells its dates.
@@ -2415,6 +2417,8 @@ try {
         assert.equal(form.url(), before, 'form: a refused form is sent');
         assert.equal(await form.$eval(`${summary} h2`, (e) => e.textContent.trim()), '4 errors prevent saving', 'form: title of the summary');
         assert.deepEqual(await form.$$eval(`${summary} a`, (links) => links.map((link) => link.getAttribute('href'))), ['#kit-fa-customer', '#kit-fa-phone', '#kit-fa-email', '#kit-fa-quantity'], 'form: a link per error, in the order of the form');
+        // The focus comes with the next frame (WebKit: after the assertion otherwise)
+        await form.waitForFunction(() => document.activeElement.classList.contains('crudit-ui-error-summary'), {timeout: 3000}).catch(() => {});
         assert.equal(await form.evaluate(() => document.activeElement.classList.contains('crudit-ui-error-summary')), true, 'form: the summary takes the focus');
         assert.equal(await form.$eval('#kit-fa-customer_error', (e) => e.textContent.trim()), 'The field “Customer” is required.', 'form: message of a field, in the language of the page, with its name');
         assert.equal(await form.$eval('#kit-fa-phone_error', (e) => e.textContent.trim()), '“Phone of the contact”: the format is not valid. Enter 10 digits, for example 06 12 34 56 78.', 'form: the title of a pattern follows its message');
@@ -2470,6 +2474,35 @@ try {
         await form.goto(new URL('crudit-ui/kit', url).href, {waitUntil: 'networkidle0'});
         await Promise.all([form.waitForNavigation({waitUntil: 'networkidle0'}), form.click(`${bar} button[name="crudit_save_and_new"]`)]);
         assert.equal(new URL(form.url()).searchParams.get('crudit_save_and_new'), '1', 'form: the button "create another" is sent with its name');
+
+        // The link of the summary shows a field that is hidden: a closed disclosure opens, a hidden tab is selected
+        // (event crudit-ui:reveal, which the controllers of those components listen to).
+        await form.goto(new URL('crudit-ui/kit', url).href, {waitUntil: 'networkidle0'});
+        const revealed = await form.evaluate(() => {
+            const result = {};
+            const closed = document.querySelector('.crudit-ui-disclosure__panel--closed');
+            if (closed) {
+                const toggle = closed.closest('[data-controller~="2lenet--crudit-ui-bundle--disclosure"]').querySelector('[aria-expanded]');
+                (closed.firstElementChild ?? closed).dispatchEvent(new CustomEvent('crudit-ui:reveal', {bubbles: true}));
+                result.disclosure = [toggle.getAttribute('aria-expanded'), closed.classList.contains('crudit-ui-disclosure__panel--closed')];
+            }
+            const hidden = [...document.querySelectorAll('[role="tabpanel"][hidden]')].find((panel) => panel.closest('[data-controller~="2lenet--crudit-ui-bundle--tabs"]'));
+            if (hidden) {
+                (hidden.firstElementChild ?? hidden).dispatchEvent(new CustomEvent('crudit-ui:reveal', {bubbles: true}));
+                result.tab = [document.querySelector(`[role="tab"][aria-controls="${hidden.id}"]`).getAttribute('aria-selected'), hidden.hidden];
+            }
+            return result;
+        });
+        assert.deepEqual(revealed.disclosure, ['true', false], 'form: a closed disclosure is not opened by the link of the summary');
+        assert.deepEqual(revealed.tab, ['true', false], 'form: a hidden tab is not shown by the link of the summary');
+
+        // A field that cannot be validated (a disabled fieldset, read-only) is not checked: the form goes.
+        await form.goto(new URL('crudit-ui/kit', url).href, {waitUntil: 'networkidle0'});
+        await form.evaluate(() => document.querySelector('#kit-fa-form').insertAdjacentHTML('beforeend',
+            '<fieldset disabled><input id="kit-fa-off" name="off" aria-required="true"></fieldset><input id="kit-fa-ro" name="ro" aria-required="true" readonly>'));
+        await form.type('#kit-fa-customer', 'Y');
+        await Promise.all([form.waitForNavigation({waitUntil: 'networkidle0'}), form.click(`${bar} button[type="submit"]:not([name])`)]);
+        assert.equal(new URL(form.url()).searchParams.get('customer'), 'YMartin SA', 'form: a disabled or read-only required field blocks the form');
 
         // A phone: the bar and the summary fit.
         await form.goto(new URL('crudit-ui/kit', url).href, {waitUntil: 'networkidle0'});

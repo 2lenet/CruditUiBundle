@@ -14,16 +14,23 @@ import { Controller } from '@hotwired/stimulus';
  *   browser (`beforeunload`). A page cannot do better there, and it may not.
  * - **Leaving by a link or a visit of Turbo**: the dialog of the bar (`<id of the form>-leave`) asks to stay on the form
  *   (the focus starts there) or to leave. A click on a link of the application, the Cancel link included, a visit of
- *   Turbo (`turbo:before-visit`: a redirect, `Turbo.visit()`). A link with a target, a download, a modifier key, an anchor
- *   of the same page, mailto: or tel: is not a leaving. A form of another kind (a search, a logout sent by POST) is not
- *   held: the browser warns natively when the page goes.
+ *   Turbo (`turbo:before-visit`: a redirect, `Turbo.visit()`). The click is heard once the links' own controllers have
+ *   run (bubbling phase: a link that opens a modal, which another controller handled, is not held). A link with a target,
+ *   a download, a modifier key, an anchor of the same page, mailto: or tel:, or that only navigates a Turbo Frame, is not a
+ *   leaving. "Leave" clicks the link again, so its own behaviour stays (`data-turbo-method`, `data-turbo="false"`…). A
+ *   form of another kind (a search, a logout sent by POST) is not held: the browser warns natively when the page goes.
+ *   Without the dialog (no bar, or `guard: false` on it), a click on a link is not intercepted (the native warning of the
+ *   browser stands); a visit of Turbo, which never raises it, is confirmed with `confirm()` (value `message`).
+ * - **Back with Turbo**: a form left with unsaved changes (confirmed) is stored as modified in the snapshot of Turbo, which
+ *   restores what was typed: the draft is still unsaved, so still guarded.
  * - **Sending** is never a leaving: the warning is lifted when the form is sent (not if a listener cancels the sending, nor
  *   if Turbo gets an answer that keeps the page: an invalid form sent back).
  *
- * A page restored from the cache of the browser or of Turbo starts from the values it shows (they become the starting point).
+ * A page restored from the cache of the browser starts from the values it shows (they become the starting point). A page
+ * restored by Turbo does too, unless the snapshot says the form was modified (see above).
  */
 export default class extends Controller {
-    static values = { dirty: Boolean };
+    static values = { dirty: Boolean, message: String };
 
     connect() {
         this.form = this.element;
@@ -39,10 +46,16 @@ export default class extends Controller {
         this.listen(this.form, 'change', () => this.changed());
         this.listen(this.form, 'reset', () => setTimeout(() => this.changed(), 0));
         // The user touches the form: from now on a change is the user's.
-        ['pointerdown', 'keydown', 'paste', 'drop'].forEach((type) => this.listen(this.form, type, () => { this.touched = true; }, true));
+        ['pointerdown', 'keydown', 'paste', 'drop'].forEach((type) => this.listen(this.form, type, (event) => {
+            // Moving through the fields (Tab, a modifier alone) is not touching them.
+            if (!(event.type === 'keydown' && ['Tab', 'Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'Escape'].includes(event.key))) {
+                this.touched = true;
+            }
+        }, true));
         this.listen(document, 'submit', (event) => this.submitted(event));
         this.listen(document, 'turbo:submit-end', (event) => this.submitEnded(event));
-        this.listen(document, 'click', (event) => this.click(event), true);
+        this.listen(document, 'click', (event) => this.click(event));
+        this.listen(document, 'turbo:before-cache', () => this.cache());
         this.listen(document, 'turbo:before-visit', (event) => this.visit(event));
         this.listen(window, 'beforeunload', (event) => this.unload(event));
         this.listen(window, 'pageshow', (event) => { if (event.persisted) { this.rebase(); } });
@@ -133,9 +146,10 @@ export default class extends Controller {
         }
     }
 
-    // A link of the application while the form has changes.
+    // A link of the application while the form has changes. Heard in the bubbling phase: the controllers of the link have
+    // run (a modal opened, a menu closed) and have said so by cancelling the click. Turbo listens on window, later.
     click(event) {
-        if (!this.holds || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+        if (!this.holds || !this.dialog || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
             return;
         }
         const link = event.target.closest?.('a[href]');
@@ -143,11 +157,16 @@ export default class extends Controller {
             return;
         }
         event.preventDefault();
-        this.ask(link.href);
+        this.ask(link.href, link);
     }
 
     leaves(link) {
         if (link.target && link.target !== '_self' || link.hasAttribute('download') || !/^https?:$/.test(link.protocol)) {
+            return false;
+        }
+        // A link that only navigates a Turbo Frame (its own attribute or the frame that contains it) leaves nothing.
+        const frame = link.getAttribute('data-turbo-frame') ?? link.closest('turbo-frame')?.id;
+        if (frame && frame !== '_top') {
             return false;
         }
         const here = new URL(location.href);
@@ -156,24 +175,34 @@ export default class extends Controller {
         return there.origin !== here.origin || there.pathname + there.search !== here.pathname + here.search;
     }
 
-    // A visit of Turbo that no click started (a redirect, Turbo.visit()), or a link another controller handled.
+    // A visit of Turbo that no click started (a redirect, Turbo.visit()).
     visit(event) {
         if (!this.holds) {
             return;
         }
         event.preventDefault();
-        this.ask(event.detail.url);
+        this.ask(event.detail.url, null);
     }
 
-    ask(url) {
+    // Turbo stores the page before leaving it: a form with unsaved changes is said modified in its snapshot, so Back
+    // (which restores what was typed) finds a draft that is still unsaved. Not a form that is being sent.
+    cache() {
+        if (this.dirty && !this.sending) {
+            this.form.setAttribute(`data-${this.identifier}-dirty-value`, 'true');
+        }
+    }
+
+    // `link` is the link that was clicked (clicked again to leave: its own attributes stay), or null (a visit of Turbo).
+    ask(url, link) {
         const dialog = this.dialog;
         if (!dialog) {
-            // No dialog (a bar without the guard): the native warning of the browser does the work.
-            this.confirmed = true;
-            this.go(url);
+            // A visit of Turbo never raises beforeunload: the last resort is the confirmation of the browser.
+            if (!this.messageValue || window.confirm(this.messageValue)) {
+                this.go(url, link);
+            }
             return;
         }
-        this.pending = url;
+        this.pending = { url, link };
         this.answer ||= (event) => {
             const button = event.target.closest?.('[data-crudit-ui-leave]');
             if (button) {
@@ -189,18 +218,23 @@ export default class extends Controller {
     }
 
     leave(really) {
-        const url = this.pending;
+        const pending = this.pending;
         this.pending = null;
         this.dialog?.removeEventListener('click', this.answer);
         this.dialog?.close();
-        if (really && url) {
-            this.confirmed = true;
-            this.go(url);
+        if (really && pending) {
+            this.go(pending.url, pending.link);
         }
     }
 
-    go(url) {
-        if (window.Turbo?.visit) {
+    // The leaving was confirmed: the warning of the browser and the guard step aside for this one navigation, then the form
+    // is guarded again (a download or an answer 204 keeps the page).
+    go(url, link) {
+        this.confirmed = true;
+        setTimeout(() => { this.confirmed = false; }, 0);
+        if (link?.isConnected) {
+            link.click();
+        } else if (window.Turbo?.visit) {
             window.Turbo.visit(url);
         } else {
             location.assign(url);

@@ -58,6 +58,15 @@ class FormBehaviorTest extends TestCase
         }
     }
 
+    public function testTheGuardHasTheTextOfItsLastResortConfirmation(): void
+    {
+        $message = $this->attributes()['data-' . self::GUARD . '-message-value'];
+
+        self::assertStringContainsString('Leave without saving?', $message);
+        self::assertStringContainsString('The changes made to the form will be lost.', $message);
+        self::assertArrayNotHasKey('data-' . self::GUARD . '-message-value', $this->attributes('{guard: false}'));
+    }
+
     public function testAFormSentBackByTheServerIsModifiedAndAlreadyTried(): void
     {
         $attributes = $this->attributes("{dirty: true, submitted: true, summaryLevel: 3}");

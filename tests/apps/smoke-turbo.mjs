@@ -314,6 +314,8 @@ try {
     await page.click(submit);
     await page.waitForSelector('.crudit-ui-error-summary:not([hidden])', {timeout: 3000});
     assert.deepEqual(formPosts, [], 'the form that the browser refuses is sent');
+    // The focus comes with the next frame
+    await page.waitForFunction(() => document.activeElement.classList.contains('crudit-ui-error-summary'), {timeout: 3000}).catch(() => {});
     assert.equal(await page.evaluate(() => document.activeElement.classList.contains('crudit-ui-error-summary')), true, 'the summary of the client has not the focus');
     // The rule of the server (422): the page rendered by Turbo, its summary with the focus, the form still "changed"
     await page.type('#turbo-form-name', 'bad');
@@ -347,15 +349,15 @@ try {
     assert.equal(await path(), '/turbo', 'Leave does not replay the visit that was held');
     await back();
     assert.equal(await path(), '/turbo/form');
-    assert.notEqual(await page.$eval(bar, (element) => element.dataset.dirty), 'true', 'the form restored by Back is "changed"');
-    // A page restored by Turbo shows what was typed before leaving (Turbo keeps the values in its snapshot). They are the
-    // starting point (documented in the controller): the form is not "changed", the guard does not hold a visit and the
-    // browser has no warning.
+    // A page restored by Turbo shows what was typed before leaving (Turbo keeps the values in its snapshot). That draft was
+    // never saved: the snapshot says the form was modified, so the bar says it and the guard still holds a visit.
     assert.equal(await page.$eval('#turbo-form-name', (input) => input.value), 'Draft', 'Turbo no longer restores what was typed: the assumption of the guard has changed');
-    assert.equal(await page.$eval('#turbo-form', (form) => form.dataset.formDirty), 'false', 'the guard of the form restored by Back is "changed"');
-    await visit('#turbo-link-second');
-    assert.equal(await path(), '/turbo/second', 'the form restored by Back holds a visit');
-    await back();
+    assert.equal(await page.$eval('#turbo-form', (form) => form.dataset.formDirty), 'true', 'a draft restored by Back is not guarded');
+    assert.equal(await page.$eval(bar, (element) => element.dataset.dirty), 'true', 'the bar does not say the draft restored by Back is unsaved');
+    await page.click('#turbo-link-second');
+    await page.waitForFunction(() => document.querySelector('dialog[id$="-leave"]')?.open, {timeout: 3000});
+    await page.click('[data-crudit-ui-leave="stay"]');
+    assert.equal(await path(), '/turbo/form', 'the visit is not held for the draft restored by Back');
     // A link of the menu (not of the bar) is held too, then the form is left
     await page.type('#turbo-form-name', 'Again');
     await page.click('#turbo-link-second');
@@ -363,6 +365,57 @@ try {
     await after('turbo:load', () => page.click('[data-crudit-ui-leave="leave"]'));
     assert.equal(await path(), '/turbo/second', 'a link of the menu is not held, or not replayed');
     await sameWindow('form guard');
+
+    // "Leave" clicks the link again: a link that Turbo must not handle (data-turbo="false") is a full page load, not a visit.
+    await visit('#turbo-link-form');
+    await page.evaluate(() => {
+        window.sameWindowMarker = true;
+        document.querySelector('main').insertAdjacentHTML('beforeend', '<a id="turbo-plain" href="/turbo/second" data-turbo="false">Plain</a>');
+    });
+    await page.type('#turbo-form-name', 'Plain');
+    await page.click('#turbo-plain');
+    await page.waitForFunction(() => document.querySelector('dialog[id$="-leave"]')?.open, {timeout: 3000});
+    await Promise.all([page.waitForNavigation({waitUntil: 'load'}), page.click('[data-crudit-ui-leave="leave"]')]);
+    assert.equal(await path(), '/turbo/second', 'leaving by a link with data-turbo="false" does not follow it');
+    assert.equal(await page.evaluate(() => window.sameWindowMarker === true), false, 'leaving by a link with data-turbo="false" is a Turbo visit, not a page load');
+    // The window is a new one: the marker of the visits that follow
+    await page.evaluate(() => { window.marker = true; });
+    // A link that another controller handled (it cancels the click) is not held
+    await visit('#turbo-link-form');
+    await page.evaluate(() => {
+        document.querySelector('main').insertAdjacentHTML('beforeend', '<a id="turbo-handled" href="/turbo/second">Handled</a>');
+        document.getElementById('turbo-handled').addEventListener('click', (event) => event.preventDefault());
+    });
+    await page.type('#turbo-form-name', 'Handled');
+    await page.click('#turbo-handled');
+    await sleep(100);
+    assert.equal(await page.evaluate(() => document.querySelector('dialog[id$="-leave"]').open), false, 'a link that another controller handled is held by the guard');
+    // Moving through the fields (Tab) is not touching them: a value that another controller writes is not a change
+    await page.click('#turbo-link-second');
+    await page.waitForFunction(() => document.querySelector('dialog[id$="-leave"]')?.open, {timeout: 3000});
+    await after('turbo:load', () => page.click('[data-crudit-ui-leave="leave"]'));
+    await visit('#turbo-link-form');
+    await page.waitForFunction(() => document.getElementById('turbo-form').dataset.formDirty === 'false');
+    await page.keyboard.press('Tab');
+    await page.$eval('#turbo-form-name', (input) => { input.value = 'Written'; input.dispatchEvent(new Event('input', {bubbles: true})); });
+    await sleep(100);
+    assert.equal(await page.$eval('#turbo-form', (form) => form.dataset.formDirty), 'false', 'Tab counts as the user touching the form');
+    // Without the dialog (a bar without the guard): a click on a link is the browser's (its warning stands); a visit of
+    // Turbo, which never raises it, is confirmed
+    await page.evaluate(() => document.getElementById('turbo-form-leave').remove());
+    await page.type('#turbo-form-name', 'More');
+    const confirms = [];
+    page.on('dialog', (dialog) => { confirms.push(dialog.type()); dialog.type() === 'confirm' ? dialog.dismiss() : dialog.accept(); });
+    await page.evaluate(() => window.Turbo.visit('/turbo/second'));
+    await sleep(200);
+    assert.deepEqual(confirms, ['confirm'], 'a visit of Turbo from a guarded form without dialog is not confirmed');
+    assert.equal(await path(), '/turbo/form', 'the visit stays held when the confirmation is refused');
+    page.removeAllListeners('dialog');
+    page.on('dialog', (dialog) => dialog.accept());
+    await after('turbo:load', () => page.evaluate(() => window.Turbo.visit('/turbo/second')));
+    assert.equal(await path(), '/turbo/second', 'the visit does not go once the confirmation is accepted');
+    page.removeAllListeners('dialog');
+    await sameWindow('form guard without dialog');
 
     // A form on a page refreshed by a morph: the form stays, what was typed stays. The server refuses it (422): the
     // summary appears with the focus, the form is "changed", the guard holds the visit; corrected, the redirect leaves.

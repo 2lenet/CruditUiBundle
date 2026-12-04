@@ -5,6 +5,9 @@ import { Controller } from '@hotwired/stimulus';
  * The arrows follow the screen: in a right-to-left page, → goes to the previous tab (direction read when the key is
  * pressed). They loop; Home and End go to the first and the last tab. Dispatches "change" ({id}).
  *
+ * The event "crudit-ui:reveal" (a link of the summary of the errors, fired on a field) shows the tab whose panel holds the
+ * field.
+ *
  * With the value urlParam, the address follows the tab (?<urlParam>=<id>, the other parameters kept) without a new
  * entry in the history: Back leaves the page, it does not go through the tabs. The server reads the parameter again
  * on a reload.
@@ -12,6 +15,18 @@ import { Controller } from '@hotwired/stimulus';
 export default class extends Controller {
     static targets = ['tab', 'panel'];
     static values = {urlParam: String};
+
+    connect() {
+        this.onReveal = (event) => {
+            const index = this.panelTargets.findIndex((panel) => panel.contains(event.target));
+            index !== -1 && this.show(index);
+        };
+        this.element.addEventListener('crudit-ui:reveal', this.onReveal);
+    }
+
+    disconnect() {
+        this.element.removeEventListener('crudit-ui:reveal', this.onReveal);
+    }
 
     select(event) {
         this.show(this.tabTargets.indexOf(event.currentTarget));

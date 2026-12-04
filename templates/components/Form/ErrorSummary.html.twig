@@ -2,16 +2,18 @@
  # Form:ErrorSummary (lot 3.2.d): the errors of a form in one list at its top, one link per error to its field. It
  # takes the focus when it is shown (controller error-summary: the page sent back with the errors, or the form that
  # the browser refused), so the screen reader reads its title first. Without JavaScript the anchors still lead to the
- # fields. Nothing is rendered without an error.
+ # fields. Nothing is rendered without an error. Place it inside the <form> (the controller form-validate looks for it
+ # there).
  #
  # Props: id (required: base of the ids), errors (required: a list of {message, target}, `target` the id of the field;
  # without `target` the message is text only), title (null: "One error prevents saving" / "N errors prevent saving"),
- # level (2: the level of the title, 3 under the title of the form), focus (true: takes the focus when it is shown;
+ # level (2: the level of the title, 3 under the title of the form; kept between 2 and 6), focus (true: takes the focus when it is shown;
  # false for a page that shows several summaries, the design kit).
  # Contract: docs/components.md.
  #}
 {% props id, errors = [], title = null, level = 2, focus = true %}
 {%- set domain = 'LleCruditUiBundle' -%}
+{%- set level = max(2, min(6, level)) -%}
 {%- set controller = '2lenet--crudit-ui-bundle--error-summary' -%}
 {%- set count = errors|length -%}
 {%- if count > 0 -%}

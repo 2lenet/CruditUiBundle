@@ -56,6 +56,11 @@ class FormBehaviorExtension
         if ($options['guard'] && $options['dirty']) {
             $attributes['data-' . self::GUARD . '-dirty-value'] = 'true';
         }
+        if ($options['guard']) {
+            // The text of the confirmation of last resort (a visit of Turbo with no dialog on the page).
+            $attributes['data-' . self::GUARD . '-message-value'] = $this->translator->trans('crudit_ui.form.leave.title', [], self::DOMAIN)
+                . "\n\n" . $this->translator->trans('crudit_ui.form.leave.description_generic', [], self::DOMAIN);
+        }
         if ($options['validate']) {
             $attributes['data-' . self::VALIDATE . '-messages-value'] = json_encode($this->messages($options['summaryLevel']), JSON_THROW_ON_ERROR);
             if ($options['submitted']) {
