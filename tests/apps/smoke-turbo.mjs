@@ -402,6 +402,24 @@ try {
     assert.equal(posts.length, sentBefore + 1, 'leaving does not send the request of the link data-turbo-method once');
     assert.equal(await path(), '/turbo/second', 'the redirect of a link data-turbo-method does not lead to the second page');
     assert.equal(await page.evaluate(() => [...document.querySelectorAll('dialog[id$="-leave"]')].some((dialog) => dialog.open)), false, 'the dialog opens a second time on the redirect');
+    // "Leave" for a link that does not leave the page (an answer 204, as a download): the guard is back at the next press,
+    // so a link of the menu is held
+    await visit('#turbo-link-form');
+    await page.evaluate(() => {
+        document.querySelector('main').insertAdjacentHTML('beforeend', '<a id="turbo-empty" href="/turbo/empty" data-turbo="false">Empty</a>');
+    });
+    await page.type('#turbo-form-name', 'Stays');
+    await page.click('#turbo-empty');
+    await page.waitForFunction(() => document.querySelector('dialog[id$="-leave"]')?.open, {timeout: 3000});
+    await page.click('[data-crudit-ui-leave="leave"]');
+    await sleep(500);
+    assert.equal(await path(), '/turbo/form', 'an answer 204 leaves the page');
+    assert.equal(await page.$eval('#turbo-form-name', (input) => input.value), 'Stays', 'an answer 204 loses what was typed');
+    await page.click('#turbo-link-second');
+    await page.waitForFunction(() => document.querySelector('dialog[id$="-leave"]')?.open, {timeout: 3000});
+    assert.equal(await path(), '/turbo/form', 'a link of the menu leaves the form with no question after a leaving that did not happen');
+    await after('turbo:load', () => page.click('[data-crudit-ui-leave="leave"]'));
+    assert.equal(await path(), '/turbo/second', 'leaving by the link of the menu does not follow it');
     // A link that another controller handled (it cancels the click) is not held
     await visit('#turbo-link-form');
     await page.evaluate(() => {

@@ -351,7 +351,7 @@ of the application (the Cancel link included) or a visit of Turbo (`turbo:before
 (a link that opens a modal is not held; a link `data-turbo-method` is held before Turbo sends anything: the guard listens on `<html>`, where Turbo listens too). A link with a target, a download, a modifier key, an anchor of the same page, `mailto:`
 or `tel:`, or that only navigates a Turbo Frame, is not a leaving. **Without the dialog** (no `Form:Actions`, or `:guard="false"`)
 a click on a link is left to the browser, whose native warning stands; a visit of Turbo, which never raises it, is confirmed with
-`window.confirm()`. Once a leaving is confirmed, the guard stays aside until the user touches the form again (a key, a pointer): the navigation can take several steps (a form sent by Turbo, then its redirect), and a download or an answer 204 keeps the page. Sending is never a leaving:
+`window.confirm()`. Once a leaving is confirmed, the guard stays aside until the user acts again (a key in the form, a pointer press anywhere on the page): the navigation can take several steps (a form sent by Turbo, then its redirect), and a download or an answer 204 keeps the page. Sending is never a leaving:
 the warning is lifted when the form is sent, back if a listener cancels the sending or if Turbo's answer keeps the page. Another
 form of the page (a search, a logout by POST) is not held, the browser warns natively. A page restored from the cache of the browser takes the
 values it shows as its starting point. With Turbo, a form left with unsaved changes (after "Leave") is stored as modified in the

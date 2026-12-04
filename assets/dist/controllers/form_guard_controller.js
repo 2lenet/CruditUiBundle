@@ -61,6 +61,9 @@ export default class extends Controller {
         // On <html>, not on document: Turbo listens there too (links with data-turbo-method) and always comes last, so a link
         // that Turbo has handled is cancelled by it only after this controller has seen the click.
         this.listen(document.documentElement, 'click', (event) => this.click(event));
+        // Any pointer press on the page puts the guard back after a leaving that was confirmed but did not happen (a download,
+        // an answer 204): a link of the menu is held again. The button "Leave" presses before it clicks, so it still works.
+        this.listen(document, 'pointerdown', () => { this.confirmed = false; }, true);
         this.listen(document, 'turbo:before-cache', () => this.cache());
         this.listen(document, 'turbo:before-visit', (event) => this.visit(event));
         this.listen(window, 'beforeunload', (event) => this.unload(event));
@@ -233,8 +236,8 @@ export default class extends Controller {
         }
     }
 
-    // The leaving was confirmed: the warning of the browser and the guard step aside, until the user is back on the form (a
-    // key, a pointer): the navigation may take several steps (a link `data-turbo-method` sends a form, then the redirect is
+    // The leaving was confirmed: the warning of the browser and the guard step aside, until the user acts again (a
+    // key in the form, a pointer press anywhere): the navigation may take several steps (a link `data-turbo-method` sends a form, then the redirect is
     // a visit that the guard would hold a second time), and a download or an answer 204 keeps the page.
     go(url, link) {
         this.confirmed = true;

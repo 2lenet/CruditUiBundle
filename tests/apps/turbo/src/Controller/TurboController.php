@@ -99,6 +99,13 @@ class TurboController extends AbstractController
         return $this->render('turbo/morph.html.twig', ['refreshes' => $session->get('turbo_refreshes', 0)]);
     }
 
+    // An answer 204: a link to it leaves the page where it is (a download does the same).
+    #[Route('/empty', name: 'turbo_empty', methods: ['GET'])]
+    public function empty(): Response
+    {
+        return new Response(status: Response::HTTP_NO_CONTENT);
+    }
+
     // A form with the bar, the summary and the guard of unsaved changes (lot 3.2.d): "bad" is refused by the server
     // (422, a rule that the attributes HTML cannot say); else a redirect to the second page.
     // The same form on /form-morph, a page refreshed by a morph (the elements stay, with what was typed).
