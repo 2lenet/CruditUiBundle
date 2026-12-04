@@ -39,9 +39,10 @@ class PeriodPresetTest extends TestCase
     public function testAMutableDateIsNotChanged(): void
     {
         $now = new \DateTime('2026-11-19');
-        PeriodPreset::ThisMonth->range($now);
+        $range = PeriodPreset::ThisMonth->range($now);
 
         self::assertSame('2026-11-19', $now->format('Y-m-d'));
+        self::assertSame(['from' => '2026-11-01', 'to' => '2026-11-30'], $range, 'the range is computed from the date given');
     }
 
     public function testAnUnknownNameIsNull(): void
