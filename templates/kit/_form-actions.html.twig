@@ -1,0 +1,55 @@
+{# Form:ErrorSummary and Form:Actions (3.2.d). The forms below are not sent: the buttons are real, the page does not leave. #}
+<h3 class="crudit-ui-kit__subtitle">Error summary: several errors (one link per error; the last one is about the whole form, no link)</h3>
+<twig:LleCruditUi:Form:ErrorSummary id="kit-summary-many" :focus="false" :errors="[
+    {message: 'The field « Customer » is required.', target: 'kit-fa-customer'},
+    {message: '« Phone of the contact »: enter a number of 10 digits, for example 06 12 34 56 78.', target: 'kit-fa-phone'},
+    {message: '« Quantity »: enter a number of 1 at least.', target: 'kit-fa-quantity'},
+    {message: 'An intervention already exists for this customer on this date.'},
+]"/>
+
+<h3 class="crudit-ui-kit__subtitle">Error summary: one error, under a form title (level 3)</h3>
+<twig:LleCruditUi:Form:ErrorSummary id="kit-summary-one" :focus="false" :level="3" :errors="[{message: 'The field « Customer » is required.', target: 'kit-fa-customer'}]"/>
+
+<h3 class="crudit-ui-kit__subtitle">The form: the browser checks the attributes HTML (required, type, pattern, min, max, maxlength) before sending, the summary shows the errors, a changed field makes the bar say « Unsaved changes » and a link of the page asks to stay or leave. Scroll the frame: the bar is sticky.</h3>
+<div class="crudit-ui-kit__scroll-frame">
+    <form id="kit-fa-form" method="get" action="#kit-form-actions" {% for name, value in ui_form_attr() %}{{ name }}="{{ value }}" {% endfor %}>
+        <div class="crudit-ui-field">
+            <div class="crudit-ui-field__label-row"><label for="kit-fa-customer" class="crudit-ui-label">Customer<span class="crudit-ui-required" aria-hidden="true">&nbsp;*</span></label></div>
+            <input type="text" id="kit-fa-customer" name="customer" class="crudit-ui-input" required value="Martin SA">
+        </div>
+        <div class="crudit-ui-field">
+            <div class="crudit-ui-field__label-row"><label for="kit-fa-phone" class="crudit-ui-label">Phone of the contact<span class="crudit-ui-required" aria-hidden="true">&nbsp;*</span></label></div>
+            <input type="tel" id="kit-fa-phone" name="phone" class="crudit-ui-input" required pattern="[0-9 ]{10,14}" title="Enter 10 digits, for example 06 12 34 56 78." value="06 12 34 56 78">
+        </div>
+        <div class="crudit-ui-field">
+            <div class="crudit-ui-field__label-row"><label for="kit-fa-email" class="crudit-ui-label">E-mail</label></div>
+            <input type="email" id="kit-fa-email" name="email" class="crudit-ui-input" value="">
+        </div>
+        <div class="crudit-ui-field">
+            <div class="crudit-ui-field__label-row"><label for="kit-fa-quantity" class="crudit-ui-label">Quantity<span class="crudit-ui-required" aria-hidden="true">&nbsp;*</span></label></div>
+            <input type="number" id="kit-fa-quantity" name="quantity" class="crudit-ui-input" required min="1" max="20" inputmode="numeric" value="2">
+        </div>
+        <div class="crudit-ui-field">
+            <div class="crudit-ui-field__label-row"><label for="kit-fa-notes" class="crudit-ui-label">Notes</label></div>
+            <textarea id="kit-fa-notes" name="notes" class="crudit-ui-input" rows="6" maxlength="40">A long form: the bar follows the screen.</textarea>
+        </div>
+        <div class="crudit-ui-field">
+            <div class="crudit-ui-field__label-row"><label for="kit-fa-more" class="crudit-ui-label">More notes</label></div>
+            <textarea id="kit-fa-more" name="more" class="crudit-ui-input" rows="6"></textarea>
+        </div>
+    </form>
+    <twig:LleCruditUi:Form:Actions form="kit-fa-form" cancelHref="/crudit-ui/kit?cancelled=1" saveAndNewLabel="Save and create another" subject="the visit V-0412"/>
+</div>
+
+<h3 class="crudit-ui-kit__subtitle">Unsaved changes (the dot and the text), without « create another »</h3>
+<form id="kit-fa-dirty" novalidate></form>
+<twig:LleCruditUi:Form:Actions form="kit-fa-dirty" cancelHref="#kit-form-actions" :sticky="false" :dirty="true" :guard="false"/>
+
+<h3 class="crudit-ui-kit__subtitle">State not known (nothing is said without the controller form-guard), in the page (sticky: false)</h3>
+<form id="kit-fa-unknown" novalidate></form>
+<twig:LleCruditUi:Form:Actions form="kit-fa-unknown" cancelHref="#kit-form-actions" :sticky="false" saveAndNewLabel="Save and create another" :guard="false"/>
+
+<h3 class="crudit-ui-kit__subtitle">Without status, and a form with nothing to save (Cancel only)</h3>
+<form id="kit-fa-plain" novalidate></form>
+<twig:LleCruditUi:Form:Actions form="kit-fa-plain" cancelHref="#kit-form-actions" :sticky="false" :status="false" :guard="false"/>
+<twig:LleCruditUi:Form:Actions form="kit-fa-plain" cancelHref="#kit-form-actions" cancelLabel="Back" :sticky="false" :status="false" :saveHidden="true" :guard="false"/>

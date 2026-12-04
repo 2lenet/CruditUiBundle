@@ -1020,6 +1020,43 @@ Accessibility: the form is `role="search"`, named by `label`; the panel is a nam
 focus of the search is given back after the page is replaced. The panel that opens in the page does not take the focus (it is not
 modal): the button stays where it is, and Tab goes on to the first filter.
 
+### LleCruditUi:Form:Actions and LleCruditUi:Form:ErrorSummary
+
+The behaviours of a form (lot 3.2.d). Neither knows Symfony Form: the `<form>` stays the project's, the components plug into it.
+
+**`Form:Actions`**: the bar of the actions of a form, sticky at the bottom of the screen **inside its container** (`position:
+sticky`, not `fixed`: it stops with the form and never covers the footer). Cancel (a **link**: it navigates, secondary), a second
+submit button "Save and create another" when the form offers it, and Save (the primary button, last). **The buttons are outside
+the `<form>` in the DOM**: they are linked to it by their attribute `form`, so the bar can sit after a long grid. The button
+"Save and create another" is named `crudit_save_and_new` (value `1`): the server reads it. Without JavaScript the bar works
+(Cancel, Save, Save and create another).
+
+| Prop | Type | Default | |
+|---|---|---|---|
+| `form` | string | required | the `id` of the `<form>` |
+| `cancelHref` | string | required | address of Cancel |
+| `sticky` | bool | `true` | `false`: the bar is in the page (the form of a dialog, a line added under a list) |
+| `cancelLabel`, `saveLabel` | string | Cancel, Save | |
+| `saveAndNewLabel` | string \| null | `null` | `null`: no second button |
+| `status` | bool | `true` | says whether the form has unsaved changes |
+| `dirty` | bool \| null | `null` | the state at the first render; `null`: not known, **the status stays hidden** (nothing is said that is not known) |
+| `saveHidden` | bool | `false` | a form with nothing to save: Cancel only |
+| `guard` | bool | `true` | the dialog of the controller `form-guard` (leave without saving?), `<form id>-leave` |
+| `subject` | string \| null | `null` | what the changes are made to ("the visit V-0412"); without it the dialog says "the form" |
+
+Block: `after` (more buttons, before Save). The status is a polite live region: a dot **and** a text ("Unsaved changes" / "No
+changes"), never the colour alone. The controller `form-actions` updates it on the event `crudit-ui:form-dirty` (on `document`;
+`detail.form` is the id of the form, `detail.dirty` a boolean), which the controller `form-guard` fires. On a phone the status takes its own line.
+
+**`Form:ErrorSummary`**: the errors of a form in one list at its top. `errors` is a list of `{message, target}` (`target`: the
+`id` of the field; without it the message is text only, for an error of the whole form). Nothing is rendered without an error.
+A `<div role="alert" tabindex="-1">` with a title (`<h2>`, or `level="3"` under the title of the form) "One error prevents saving"
+/ "N errors prevent saving" (`title` to replace it; `focus: false` for a page that shows several summaries, as the kit), then **one link per error**: `href="#<target>"` leads to the field without
+JavaScript. The controller `error-summary` **takes the focus when it is shown** (a `role="alert"` present at the load is not always
+read, the focus makes the title read), sends the focus of a link to its field (it fires `crudit-ui:reveal` on the field first, for
+a field hidden in a tab or a closed section), and `resolve(target)` removes the entry of a field that is valid again and says how
+many are left ("2 errors left", then "No error left" and the summary goes away).
+
 ### LleCruditUi:Kit:Section
 
 A section of the design kit page, with its title; used by the kit only.

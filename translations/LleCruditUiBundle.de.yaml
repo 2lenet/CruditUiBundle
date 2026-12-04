@@ -147,6 +147,41 @@ crudit_ui:
             left_one: "Noch %count% Zeichen"
             left_many: "Noch %count% Zeichen"
             full: "Maximale Zeichenzahl erreicht"
+        actions:
+            cancel: "Abbrechen"
+            save: "Speichern"
+            dirty: "Nicht gespeicherte Änderungen"
+            clean: "Keine Änderungen"
+        summary:
+            one: "Ein Fehler verhindert das Speichern"
+            many: "%count% Fehler verhindern das Speichern"
+            none: "Kein Fehler mehr"
+            remaining_one: "Noch ein Fehler"
+            remaining_many: "Noch %count% Fehler"
+        error:
+            valueMissing: "Das Feld „%field%“ ist ein Pflichtfeld."
+            valueMissingChoice: "Wählen Sie einen Wert für „%field%“."
+            valueMissingFile: "Wählen Sie eine Datei für „%field%“."
+            typeMismatchEmail: "„%field%“: Geben Sie eine gültige E-Mail-Adresse ein, zum Beispiel name@beispiel.de."
+            typeMismatchUrl: "„%field%“: Geben Sie eine gültige Webadresse ein, zum Beispiel https://beispiel.de."
+            typeMismatch: "„%field%“: Der Wert ist ungültig."
+            badInput: "„%field%“: Der Wert ist ungültig."
+            badInputNumber: "„%field%“: Geben Sie eine Zahl ein."
+            tooShortOne: "„%field%“: Geben Sie mindestens %min% Zeichen ein."
+            tooShortMany: "„%field%“: Geben Sie mindestens %min% Zeichen ein."
+            tooLongOne: "„%field%“: höchstens %max% Zeichen."
+            tooLongMany: "„%field%“: höchstens %max% Zeichen."
+            rangeUnderflow: "„%field%“: Geben Sie einen Wert größer oder gleich %min% ein."
+            rangeOverflow: "„%field%“: Geben Sie einen Wert kleiner oder gleich %max% ein."
+            stepMismatch: "„%field%“: Geben Sie einen gültigen Wert ein (in Schritten von %step%)."
+            patternMismatch: "„%field%“: Das Format ist ungültig."
+            invalid: "„%field%“: Der Wert ist ungültig."
+        leave:
+            title: "Ohne Speichern verlassen?"
+            description: "Die Änderungen an %subject% gehen verloren."
+            description_generic: "Die Änderungen am Formular gehen verloren."
+            stay: "Auf dem Formular bleiben"
+            leave: "Ohne Speichern verlassen"
     language:
         label: Sprache
     pager:

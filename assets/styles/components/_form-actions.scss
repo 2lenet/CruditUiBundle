@@ -1,0 +1,103 @@
+@use '../tools/a11y' as *;
+@use '../tools/responsive' as *;
+
+// Form:Actions (component Form:Actions, controller form-actions): the buttons of a form, sticky at the bottom of
+// the screen inside the container of the form. Same as `.form-actions` of the crudit-v2 mockup.
+.crudit-ui-form-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    margin-block-start: var(--space-4);
+
+    // Sticky, not fixed: the bar stops with the form, the footer stays visible.
+    &--sticky {
+        position: sticky;
+        z-index: var(--z-sticky);
+        inset-block-end: var(--space-3);
+        padding: var(--space-2) var(--space-3);
+        border: 1px solid var(--c-border);
+        border-radius: var(--radius-lg);
+        background-color: var(--c-surface);
+        box-shadow: var(--shadow-lg);
+
+        @media print {
+            display: none;
+        }
+    }
+
+    &__status {
+        display: flex;
+        flex: 1;
+        align-items: center;
+        gap: var(--space-2);
+        margin: 0;
+        color: var(--c-text-muted);
+        font-size: var(--font-size-sm);
+
+        &[hidden] {
+            display: none;
+        }
+
+        // Phone: the status on its own line, the buttons below
+        @include media('<sm') {
+            flex-basis: 100%;
+        }
+    }
+
+    // The dot never says it alone: the text changes too.
+    &__dot {
+        flex: none;
+        width: 0.5rem;
+        height: 0.5rem;
+        border-radius: var(--radius-full);
+        background-color: var(--c-border-strong);
+    }
+
+    &[data-dirty='true'] &__status {
+        color: var(--c-text);
+        font-weight: var(--font-weight-medium);
+    }
+
+    &[data-dirty='true'] &__dot {
+        background-color: var(--c-warning-border);
+    }
+}
+
+// Form:ErrorSummary (component Form:ErrorSummary, controller error-summary). Same as `.error-summary` of the mockup.
+.crudit-ui-error-summary {
+    padding: var(--space-3) var(--space-4);
+    margin-block-end: var(--space-4);
+    border: 1px solid var(--c-danger-border);
+    border-radius: var(--radius-lg);
+    background-color: var(--c-danger-bg);
+    color: var(--c-danger-text);
+
+    &[hidden] {
+        display: none;
+    }
+
+    &:focus-visible {
+        @include focus-ring;
+    }
+
+    &__title {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+        margin: 0 0 var(--space-2);
+        font-size: var(--font-size-md);
+        font-weight: var(--font-weight-semibold);
+    }
+
+    &__list {
+        padding-inline-start: var(--space-5);
+        margin: 0;
+        font-size: var(--font-size-sm);
+    }
+
+    &__link {
+        color: inherit;
+    }
+}

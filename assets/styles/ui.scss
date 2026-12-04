@@ -41,6 +41,7 @@
     @include meta.load-css('components/file');
     @include meta.load-css('components/filter');
     @include meta.load-css('components/form');
+    @include meta.load-css('components/form-actions');
     @include meta.load-css('components/icon');
     @include meta.load-css('components/kit');
     @include meta.load-css('components/loading');

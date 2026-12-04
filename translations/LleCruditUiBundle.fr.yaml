@@ -147,6 +147,41 @@ crudit_ui:
             left_one: "%count% caractère restant"
             left_many: "%count% caractères restants"
             full: "Nombre maximal de caractères atteint"
+        actions:
+            cancel: "Annuler"
+            save: "Enregistrer"
+            dirty: "Modifications non enregistrées"
+            clean: "Aucune modification"
+        summary:
+            one: "Une erreur empêche l'enregistrement"
+            many: "%count% erreurs empêchent l'enregistrement"
+            none: "Plus aucune erreur"
+            remaining_one: "Une erreur restante"
+            remaining_many: "%count% erreurs restantes"
+        error:
+            valueMissing: "Le champ « %field% » est obligatoire."
+            valueMissingChoice: "Choisissez une valeur pour « %field% »."
+            valueMissingFile: "Choisissez un fichier pour « %field% »."
+            typeMismatchEmail: "« %field% » : saisissez une adresse e-mail valide, par exemple nom@exemple.fr."
+            typeMismatchUrl: "« %field% » : saisissez une adresse web valide, par exemple https://exemple.fr."
+            typeMismatch: "« %field% » : la valeur n'est pas valide."
+            badInput: "« %field% » : la valeur n'est pas valide."
+            badInputNumber: "« %field% » : saisissez un nombre."
+            tooShortOne: "« %field% » : saisissez au moins %min% caractère."
+            tooShortMany: "« %field% » : saisissez au moins %min% caractères."
+            tooLongOne: "« %field% » : %max% caractère au plus."
+            tooLongMany: "« %field% » : %max% caractères au plus."
+            rangeUnderflow: "« %field% » : saisissez une valeur supérieure ou égale à %min%."
+            rangeOverflow: "« %field% » : saisissez une valeur inférieure ou égale à %max%."
+            stepMismatch: "« %field% » : saisissez une valeur valide (par pas de %step%)."
+            patternMismatch: "« %field% » : le format n'est pas valide."
+            invalid: "« %field% » : la valeur n'est pas valide."
+        leave:
+            title: "Quitter sans enregistrer ?"
+            description: "Les modifications apportées à %subject% seront perdues."
+            description_generic: "Les modifications apportées au formulaire seront perdues."
+            stay: "Rester sur le formulaire"
+            leave: "Quitter sans enregistrer"
     language:
         label: Langue
     pager:

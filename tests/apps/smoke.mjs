@@ -2375,6 +2375,112 @@ try {
     await new Promise((resolve) => setTimeout(resolve, 300));
     assert.equal(await page.evaluate(() => document.querySelectorAll('#kit-bar-panel [data-filter-id="status"]').length), 0, 'filter bar: the main filters go back to the bar');
 
+    // Form behaviours (3.2.d): the browser checks the attributes HTML and builds the summary of the errors, which takes the
+    // focus; a field read again clears its error and its entry; the bar says the changes; a link asks to stay or leave.
+    {
+        const form = await browser.newPage();
+        await form.setViewport({width: 1280, height: 900});
+        await form.goto(new URL('crudit-ui/kit', url).href, {waitUntil: 'networkidle0'});
+        const status = () => form.$eval('#kit-fa-form-actions-status, .crudit-ui-form-actions[data-controller] .crudit-ui-form-actions__status', (e) => e.hidden ? 'hidden' : e.textContent.replace(/\s+/g, ' ').trim());
+        const bar = '.crudit-ui-form-actions--sticky';
+        const summary = '#kit-fa-form .crudit-ui-error-summary';
+        await form.waitForFunction(() => document.querySelector('#kit-fa-form').dataset.formDirty === 'false', {timeout: 3000});
+        assert.equal(await form.$eval(`${bar} .crudit-ui-form-actions__text`, (e) => e.textContent.trim()), 'No changes', 'form: no change at the load');
+        assert.equal(await form.$eval(`${bar} .crudit-ui-form-actions__status`, (e) => e.hidden), false, 'form: the state is said once it is known');
+
+        // A change, then the value put back: not a change.
+        await form.type('#kit-fa-customer', 'X');
+        await form.waitForFunction(() => document.querySelector('#kit-fa-form').dataset.formDirty === 'true', {timeout: 3000});
+        assert.equal(await form.$eval(`${bar} .crudit-ui-form-actions__text`, (e) => e.textContent.trim()), 'Unsaved changes', 'form: the bar says the changes');
+        assert.equal(await form.$eval(bar, (e) => e.dataset.dirty), 'true', 'form: the bar has the state for its styles');
+        await form.keyboard.press('Backspace');
+        await form.waitForFunction(() => document.querySelector('#kit-fa-form').dataset.formDirty === 'false', {timeout: 3000});
+        // beforeunload only while there are changes
+        const holds = () => form.evaluate(() => { const event = new Event('beforeunload', {cancelable: true}); window.dispatchEvent(event); return event.defaultPrevented; });
+        assert.equal(await holds(), false, 'form: the browser warns with nothing to lose');
+        await form.type('#kit-fa-more', 'a');
+        await form.waitForFunction(() => document.querySelector('#kit-fa-form').dataset.formDirty === 'true', {timeout: 3000});
+        assert.equal(await holds(), true, 'form: the browser does not warn with changes');
+        await form.keyboard.press('Backspace');
+        await form.waitForFunction(() => document.querySelector('#kit-fa-form').dataset.formDirty === 'false', {timeout: 3000});
+
+        // Errors: nothing is sent, one entry per error, the summary has the focus, each field says its error.
+        await form.fill('#kit-fa-customer', '');
+        await form.fill('#kit-fa-phone', '12');
+        await form.fill('#kit-fa-email', 'a@');
+        await form.fill('#kit-fa-quantity', '25');
+        const before = form.url();
+        await form.click(`${bar} button[type="submit"]:not([name])`);
+        await form.waitForSelector(summary, {timeout: 3000});
+        assert.equal(form.url(), before, 'form: a refused form is sent');
+        assert.equal(await form.$eval(`${summary} h2`, (e) => e.textContent.trim()), '4 errors prevent saving', 'form: title of the summary');
+        assert.deepEqual(await form.$$eval(`${summary} a`, (links) => links.map((link) => link.getAttribute('href'))), ['#kit-fa-customer', '#kit-fa-phone', '#kit-fa-email', '#kit-fa-quantity'], 'form: a link per error, in the order of the form');
+        assert.equal(await form.evaluate(() => document.activeElement.classList.contains('crudit-ui-error-summary')), true, 'form: the summary takes the focus');
+        assert.equal(await form.$eval('#kit-fa-customer_error', (e) => e.textContent.trim()), 'The field “Customer” is required.', 'form: message of a field, in the language of the page, with its name');
+        assert.equal(await form.$eval('#kit-fa-phone_error', (e) => e.textContent.trim()), '“Phone of the contact”: the format is not valid. Enter 10 digits, for example 06 12 34 56 78.', 'form: the title of a pattern follows its message');
+        assert.equal(await form.$eval('#kit-fa-email_error', (e) => e.textContent.trim()).then((text) => text.startsWith('“E-mail”: enter a valid e-mail address')), true, 'form: message of an e-mail');
+        assert.equal(await form.$eval('#kit-fa-quantity_error', (e) => e.textContent.trim()), '“Quantity”: enter a value less than or equal to 20.', 'form: message of a limit');
+        assert.equal(await form.$eval('#kit-fa-customer', (e) => [e.getAttribute('aria-invalid'), e.getAttribute('aria-describedby'), e.closest('.crudit-ui-field').classList.contains('crudit-ui-field--invalid')].join()), 'true,kit-fa-customer_error,true', 'form: the field in error is invalid and described by its error');
+        assert.equal(await form.evaluate(() => document.querySelectorAll('#kit-fa-form [id$="_error"]').length), 4, 'form: one message per field in error');
+
+        // A link goes to its field; a field read again clears its error and its entry.
+        await form.click(`${summary} a[href="#kit-fa-customer"]`);
+        assert.equal(await form.evaluate(() => document.activeElement.id), 'kit-fa-customer', 'form: a link of the summary focuses its field');
+        await form.keyboard.type('Z');
+        await form.waitForFunction(() => !document.getElementById('kit-fa-customer_error'), {timeout: 3000});
+        assert.equal(await form.$eval('#kit-fa-customer', (e) => e.hasAttribute('aria-invalid') || e.hasAttribute('aria-describedby')), false, 'form: the field is clean once corrected');
+        assert.equal(await form.$eval(`${summary} h2`, (e) => e.textContent.trim()), '3 errors prevent saving', 'form: the title follows');
+        assert.equal(await form.$eval(`${summary} [role="status"]`, (e) => e.textContent.trim()), '3 errors left', 'form: what is left is announced');
+        // Still wrong: the message follows the new state
+        await form.fill('#kit-fa-quantity', '0');
+        assert.equal(await form.$eval('#kit-fa-quantity_error', (e) => e.textContent.trim()), '“Quantity”: enter a value greater than or equal to 1.', 'form: the message follows the new state');
+        assert.equal(await form.$eval(`${summary} a[href="#kit-fa-quantity"]`, (e) => e.textContent.trim()), '“Quantity”: enter a value greater than or equal to 1.', 'form: the entry follows too');
+        await form.fill('#kit-fa-quantity', '3');
+        await form.fill('#kit-fa-phone', '06 12 34 56 78');
+        await form.fill('#kit-fa-email', 'a@b.fr');
+        await form.waitForFunction(() => !document.querySelector('#kit-fa-form .crudit-ui-error-summary') || document.querySelector('#kit-fa-form .crudit-ui-error-summary').hidden, {timeout: 3000});
+        assert.equal(await form.evaluate(() => document.querySelectorAll('#kit-fa-form [id$="_error"], #kit-fa-form [aria-invalid]').length), 0, 'form: nothing left in error');
+
+        // A field that becomes wrong after a first try is marked when its value is committed (not at each key).
+        await form.fill('#kit-fa-quantity', '99');
+        await form.press('#kit-fa-quantity', 'Tab');
+        await form.waitForSelector('#kit-fa-quantity_error', {timeout: 3000});
+        await form.fill('#kit-fa-quantity', '3');
+
+        // The leaving: a link of the page asks to stay or leave. Escape stays, the focus starts on Stay.
+        const dialog = '#kit-fa-form-leave';
+        assert.equal(await form.$eval(dialog, (e) => e.open), false, 'form: the dialog of the guard is closed');
+        await form.click(`${bar} a.crudit-ui-form-actions__cancel`);
+        await form.waitForFunction(() => document.querySelector('#kit-fa-form-leave').open, {timeout: 3000});
+        assert.equal(await form.evaluate(() => document.activeElement.dataset.cruditUiLeave), 'stay', 'form: the focus starts on Stay');
+        assert.equal(new URL(form.url()).searchParams.has('cancelled'), false, 'form: the link was followed');
+        await form.keyboard.press('Escape');
+        assert.equal(await form.$eval(dialog, (e) => e.open), false, 'form: Escape stays on the form');
+        assert.equal(await form.$eval('#kit-fa-form', (e) => e.dataset.formDirty), 'true', 'form: staying keeps the changes');
+        await form.click(`${bar} a.crudit-ui-form-actions__cancel`);
+        await form.waitForFunction(() => document.querySelector('#kit-fa-form-leave').open, {timeout: 3000});
+        await Promise.all([form.waitForNavigation({waitUntil: 'networkidle0'}), form.click(`${dialog} [data-crudit-ui-leave="leave"]`)]);
+        assert.equal(new URL(form.url()).searchParams.get('cancelled'), '1', 'form: leaving follows the link');
+
+        // Sending is not a leaving: a valid form goes, with no question.
+        await form.goto(new URL('crudit-ui/kit', url).href, {waitUntil: 'networkidle0'});
+        await form.type('#kit-fa-customer', 'Y');
+        await Promise.all([form.waitForNavigation({waitUntil: 'networkidle0'}), form.click(`${bar} button[type="submit"]:not([name])`)]);
+        assert.equal(new URL(form.url()).searchParams.get('customer'), 'YMartin SA', 'form: a valid form is sent');
+        await form.goto(new URL('crudit-ui/kit', url).href, {waitUntil: 'networkidle0'});
+        await Promise.all([form.waitForNavigation({waitUntil: 'networkidle0'}), form.click(`${bar} button[name="crudit_save_and_new"]`)]);
+        assert.equal(new URL(form.url()).searchParams.get('crudit_save_and_new'), '1', 'form: the button "create another" is sent with its name');
+
+        // A phone: the bar and the summary fit.
+        await form.goto(new URL('crudit-ui/kit', url).href, {waitUntil: 'networkidle0'});
+        await form.setViewport({width: 360, height: 800});
+        await form.fill('#kit-fa-customer', '');
+        await form.click(`${bar} button[type="submit"]:not([name])`);
+        await form.waitForSelector(summary, {timeout: 3000});
+        assert.equal(await form.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, 'form: the page scrolls sideways on a phone');
+        await form.close();
+    }
+
     assert.deepEqual(errors, [], 'errors while loading the page');
     console.log(`OK ${url}`);
 } finally {

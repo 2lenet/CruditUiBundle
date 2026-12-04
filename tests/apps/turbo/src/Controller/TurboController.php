@@ -98,4 +98,23 @@ class TurboController extends AbstractController
 
         return $this->render('turbo/morph.html.twig', ['refreshes' => $session->get('turbo_refreshes', 0)]);
     }
+
+    // A form with the bar, the summary and the guard of unsaved changes (lot 3.2.d): "bad" is refused by the server
+    // (422, a rule that the attributes HTML cannot say); else a redirect to the second page.
+    // The same form on /form-morph, a page refreshed by a morph (the elements stay, with what was typed).
+    #[Route('/form', name: 'turbo_form', methods: ['GET', 'POST'])]
+    #[Route('/form-morph', name: 'turbo_form_morph', methods: ['GET', 'POST'])]
+    public function form(Request $request): Response
+    {
+        if (!$request->isMethod('POST')) {
+            return $this->render('turbo/form.html.twig');
+        }
+        $name = trim($request->request->getString('name'));
+        if ('bad' === $name) {
+            return $this->render('turbo/form.html.twig', ['name' => $name, 'errors' => [['message' => 'Name: this name is refused by the server.', 'target' => 'turbo-form-name']]], new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY));
+        }
+        $this->addFlash('success', 'The form is saved.');
+
+        return $this->redirectToRoute('turbo_second', status: Response::HTTP_SEE_OTHER);
+    }
 }

@@ -8,6 +8,7 @@ use Lle\CruditUiBundle\Icon\IconLibrary;
 use Lle\CruditUiBundle\Locale\RequestLocale;
 use Lle\CruditUiBundle\Twig\FilterExtension;
 use Lle\CruditUiBundle\Twig\FormatExtension;
+use Lle\CruditUiBundle\Twig\FormBehaviorExtension;
 use Lle\CruditUiBundle\Twig\FormThemeExtension;
 use Lle\CruditUiBundle\Twig\IconExtension;
 use Lle\CruditUiBundle\Twig\LocaleExtension;
@@ -59,6 +60,9 @@ return static function (ContainerConfigurator $container): void {
     // helpers of the form theme (order of the lines of a collection; checks in debug only)
     $services->set(FormThemeExtension::class)
         ->arg('$debug', param('kernel.debug'));
+
+    // attributes of a <form> with its behaviours (unsaved changes, validation of the attributes HTML)
+    $services->set(FormBehaviorExtension::class);
 
     $services->set(LocaleExtension::class)
         ->arg('$rtlLanguages', param('lle_crudit_ui.rtl_languages'));

@@ -1,0 +1,22 @@
+{% extends 'turbo/layout.html.twig' %}
+
+{% set morph = app.request.attributes.get('_route') == 'turbo_form_morph' %}
+
+{% block meta %}
+    {% if morph %}<meta name="turbo-refresh-method" content="morph">
+    <meta name="turbo-refresh-scroll" content="preserve">{% endif %}
+{% endblock %}
+
+{% block heading %}Form{% endblock %}
+
+{% block content %}
+    {% set errors = errors|default([]) %}
+    <twig:LleCruditUi:Form:ErrorSummary id="turbo-form-summary" :errors="errors"/>
+    <form id="turbo-form" method="post" action="{{ path(morph ? 'turbo_form_morph' : 'turbo_form') }}" {% for key, value in ui_form_attr({dirty: errors|length > 0, submitted: errors|length > 0}) %}{{ key }}="{{ value|e('html_attr') }}" {% endfor %}>
+        <div class="crudit-ui-field">
+            <div class="crudit-ui-field__label-row"><label for="turbo-form-name" class="crudit-ui-label">Name<span class="crudit-ui-required" aria-hidden="true">&nbsp;*</span></label></div>
+            <input type="text" id="turbo-form-name" name="name" class="crudit-ui-input" required value="{{ name|default('') }}">
+        </div>
+    </form>
+    <twig:LleCruditUi:Form:Actions form="turbo-form" :cancelHref="path('turbo_home')" :dirty="errors|length > 0 ? true : null" subject="the form"/>
+{% endblock %}

@@ -230,3 +230,12 @@
 .crudit-ui-kit__toasts {
     max-width: 28rem;
 }
+
+// A frame that scrolls, to show a sticky bar (Form:Actions) stick to its bottom edge.
+.crudit-ui-kit__scroll-frame {
+    max-height: 18rem;
+    padding: var(--space-3);
+    border: 1px dashed var(--c-border-strong);
+    border-radius: var(--radius-lg);
+    overflow-y: auto;
+}
