@@ -15,7 +15,8 @@ import { Controller } from '@hotwired/stimulus';
  * - **Leaving by a link or a visit of Turbo**: the dialog of the bar (`<id of the form>-leave`) asks to stay on the form
  *   (the focus starts there) or to leave. A click on a link of the application, the Cancel link included, a visit of
  *   Turbo (`turbo:before-visit`: a redirect, `Turbo.visit()`). The click is heard once the links' own controllers have
- *   run (bubbling phase: a link that opens a modal, which another controller handled, is not held). A link with a target,
+ *   run (bubbling phase, on <html> where Turbo listens too: a link that opens a modal, or that Turbo sends as a form with
+ *   `data-turbo-method`, is held before anything is sent). A link with a target,
  *   a download, a modifier key, an anchor of the same page, mailto: or tel:, or that only navigates a Turbo Frame, is not a
  *   leaving. "Leave" clicks the link again, so its own behaviour stays (`data-turbo-method`, `data-turbo="false"`…). A
  *   form of another kind (a search, a logout sent by POST) is not held: the browser warns natively when the page goes.
@@ -50,11 +51,16 @@ export default class extends Controller {
             // Moving through the fields (Tab, a modifier alone) is not touching them.
             if (!(event.type === 'keydown' && ['Tab', 'Shift', 'Control', 'Alt', 'Meta', 'CapsLock', 'Escape'].includes(event.key))) {
                 this.touched = true;
+                // The user is back on the form: a leaving that was confirmed but did not happen (a download, an answer
+                // 204) no longer counts.
+                this.confirmed = false;
             }
         }, true));
         this.listen(document, 'submit', (event) => this.submitted(event));
         this.listen(document, 'turbo:submit-end', (event) => this.submitEnded(event));
-        this.listen(document, 'click', (event) => this.click(event));
+        // On <html>, not on document: Turbo listens there too (links with data-turbo-method) and always comes last, so a link
+        // that Turbo has handled is cancelled by it only after this controller has seen the click.
+        this.listen(document.documentElement, 'click', (event) => this.click(event));
         this.listen(document, 'turbo:before-cache', () => this.cache());
         this.listen(document, 'turbo:before-visit', (event) => this.visit(event));
         this.listen(window, 'beforeunload', (event) => this.unload(event));
@@ -227,11 +233,11 @@ export default class extends Controller {
         }
     }
 
-    // The leaving was confirmed: the warning of the browser and the guard step aside for this one navigation, then the form
-    // is guarded again (a download or an answer 204 keeps the page).
+    // The leaving was confirmed: the warning of the browser and the guard step aside, until the user is back on the form (a
+    // key, a pointer): the navigation may take several steps (a link `data-turbo-method` sends a form, then the redirect is
+    // a visit that the guard would hold a second time), and a download or an answer 204 keeps the page.
     go(url, link) {
         this.confirmed = true;
-        setTimeout(() => { this.confirmed = false; }, 0);
         if (link?.isConnected) {
             link.click();
         } else if (window.Turbo?.visit) {

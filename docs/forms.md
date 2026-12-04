@@ -344,14 +344,14 @@ try nothing is said while typing, but an e-mail or a URL that is not well formed
 **`form-guard`: the changes are not lost without a question.** The values of the form (`FormData`; a file by its name and size)
 are compared with those of the load; a change put back is not a change. Until the user touches the form, what the other
 controllers write at their connection is the starting point, so a form never starts modified. Said by `data-form-dirty` on the
-form and the event `crudit-ui:form-dirty`. Closing the tab, reloading, Back: the native warning of the browser. A click on a link
+form and the event `crudit-ui:form-dirty`. Closing the tab, reloading, Back (without Turbo): the native warning of the browser. With Turbo, Back is a visit that restores the page: no `beforeunload` and no `turbo:before-visit`, so nothing is asked; the draft is not lost, it comes back from the snapshot (see below). A click on a link
 of the application (the Cancel link included) or a visit of Turbo (`turbo:before-visit`): the dialog of `Form:Actions` (focus on
 "Stay on the form"; Escape stays; "Leave without saving" clicks the link again, so its own attributes stay: `data-turbo-method`,
 `data-turbo="false"`; a visit with no link is made by `Turbo.visit()`). The click is heard after the controllers of the link have run
-(a link that opens a modal is not held). A link with a target, a download, a modifier key, an anchor of the same page, `mailto:`
+(a link that opens a modal is not held; a link `data-turbo-method` is held before Turbo sends anything: the guard listens on `<html>`, where Turbo listens too). A link with a target, a download, a modifier key, an anchor of the same page, `mailto:`
 or `tel:`, or that only navigates a Turbo Frame, is not a leaving. **Without the dialog** (no `Form:Actions`, or `:guard="false"`)
 a click on a link is left to the browser, whose native warning stands; a visit of Turbo, which never raises it, is confirmed with
-`window.confirm()`. Sending is never a leaving:
+`window.confirm()`. Once a leaving is confirmed, the guard stays aside until the user touches the form again (a key, a pointer): the navigation can take several steps (a form sent by Turbo, then its redirect), and a download or an answer 204 keeps the page. Sending is never a leaving:
 the warning is lifted when the form is sent, back if a listener cancels the sending or if Turbo's answer keeps the page. Another
 form of the page (a search, a logout by POST) is not held, the browser warns natively. A page restored from the cache of the browser takes the
 values it shows as its starting point. With Turbo, a form left with unsaved changes (after "Leave") is stored as modified in the

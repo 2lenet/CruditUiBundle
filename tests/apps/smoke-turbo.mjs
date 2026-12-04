@@ -380,6 +380,28 @@ try {
     assert.equal(await page.evaluate(() => window.sameWindowMarker === true), false, 'leaving by a link with data-turbo="false" is a Turbo visit, not a page load');
     // The window is a new one: the marker of the visits that follow
     await page.evaluate(() => { window.marker = true; });
+    // A link `data-turbo-method` is held before Turbo sends anything (the guard listens on <html>, where Turbo does). Stay:
+    // nothing was sent. Leave: the link is clicked again, Turbo sends its form once, and the redirect that follows is not
+    // held a second time.
+    await visit('#turbo-link-form');
+    await page.evaluate(() => {
+        document.querySelector('main').insertAdjacentHTML('beforeend', '<a id="turbo-post" href="/turbo/form?method=1" data-turbo-method="post">Send</a>');
+    });
+    await page.type('#turbo-form-name', 'Method');
+    const sentBefore = posts.length;
+    await page.click('#turbo-post');
+    await page.waitForFunction(() => document.querySelector('dialog[id$="-leave"]')?.open, {timeout: 3000});
+    await sleep(300);
+    assert.equal(posts.length, sentBefore, 'a link data-turbo-method sends its request before the guard has asked');
+    await page.click('[data-crudit-ui-leave="stay"]');
+    await sleep(300);
+    assert.equal(posts.length, sentBefore, 'staying sends the request of a link data-turbo-method');
+    await page.click('#turbo-post');
+    await page.waitForFunction(() => document.querySelector('dialog[id$="-leave"]')?.open, {timeout: 3000});
+    await after('turbo:load', () => page.click('[data-crudit-ui-leave="leave"]'));
+    assert.equal(posts.length, sentBefore + 1, 'leaving does not send the request of the link data-turbo-method once');
+    assert.equal(await path(), '/turbo/second', 'the redirect of a link data-turbo-method does not lead to the second page');
+    assert.equal(await page.evaluate(() => [...document.querySelectorAll('dialog[id$="-leave"]')].some((dialog) => dialog.open)), false, 'the dialog opens a second time on the redirect');
     // A link that another controller handled (it cancels the click) is not held
     await visit('#turbo-link-form');
     await page.evaluate(() => {
