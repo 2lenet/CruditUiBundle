@@ -1,0 +1,50 @@
+{#
+ # Form:ErrorSummary (lot 3.2.d): the errors of a form in one list at its top, one link per error to its field. It
+ # takes the focus when it is shown (controller error-summary: the page sent back with the errors, or the form that
+ # the browser refused), so the screen reader reads its title first. Without JavaScript the anchors still lead to the
+ # fields. Nothing is rendered without an error. Place it inside the <form> (the controller form-validate looks for it
+ # there).
+ #
+ # Props: id (required: base of the ids), errors (required: a list of {message, target}, `target` the id of the field;
+ # without `target` the message is text only), title (null: "One error prevents saving" / "N errors prevent saving"),
+ # level (2: the level of the title, 3 under the title of the form; kept between 2 and 6), focus (true: takes the focus when it is shown;
+ # false for a page that shows several summaries, the design kit).
+ # Contract: docs/components.md.
+ #}
+{% props id, errors = [], title = null, level = 2, focus = true %}
+{%- set domain = 'LleCruditUiBundle' -%}
+{%- set level = max(2, min(6, level)) -%}
+{%- set controller = '2lenet--crudit-ui-bundle--error-summary' -%}
+{%- set count = errors|length -%}
+{%- if count > 0 -%}
+    <div {{ attributes.defaults({
+        'class': 'crudit-ui-error-summary',
+        'role': 'alert',
+        'tabindex': '-1',
+        'aria-labelledby': id ~ '-title',
+        'data-controller': controller,
+        ('data-' ~ controller ~ '-focus-value'): focus ? 'true' : 'false',
+        ('data-' ~ controller ~ '-one-value'): 'crudit_ui.form.summary.one'|trans(domain: domain),
+        ('data-' ~ controller ~ '-many-value'): 'crudit_ui.form.summary.many'|trans(domain: domain),
+        ('data-' ~ controller ~ '-none-value'): 'crudit_ui.form.summary.none'|trans(domain: domain),
+        ('data-' ~ controller ~ '-remaining-one-value'): 'crudit_ui.form.summary.remaining_one'|trans(domain: domain),
+        ('data-' ~ controller ~ '-remaining-many-value'): 'crudit_ui.form.summary.remaining_many'|trans(domain: domain),
+    }) }}>
+        <h{{ level }} class="crudit-ui-error-summary__title" id="{{ id }}-title" data-{{ controller }}-target="title">
+            {{- ui_icon('error', 'crudit-ui-error-summary__icon') -}}
+            <span data-{{ controller }}-target="titleText">{{ title ?? ((count == 1 ? 'crudit_ui.form.summary.one' : 'crudit_ui.form.summary.many')|trans({'%count%': count}, domain)) }}</span>
+        </h{{ level }}>
+        <ul class="crudit-ui-error-summary__list" data-{{ controller }}-target="list">
+            {%- for error in errors %}
+                <li{% if error.target is defined and error.target %} data-target="{{ error.target }}"{% endif %}>
+                    {%- if error.target is defined and error.target -%}
+                        <a class="crudit-ui-error-summary__link" href="#{{ error.target }}" data-action="{{ controller }}#go">{{ error.message }}</a>
+                    {%- else -%}
+                        {{ error.message }}
+                    {%- endif -%}
+                </li>
+            {%- endfor %}
+        </ul>
+        <p class="crudit-ui-visually-hidden" role="status" data-{{ controller }}-target="status"></p>
+    </div>
+{%- endif -%}

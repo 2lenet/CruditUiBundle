@@ -1,0 +1,56 @@
+{#
+ # Form:Actions (lot 3.2.d): the bar of the actions of a form: Cancel, "Save and create another" (when the form offers
+ # it) and Save, the one primary button of the zone. Sticky at the bottom of the screen inside its container (not
+ # `fixed`: it stops with the form and never covers the footer). The buttons are outside the <form> in the DOM, linked
+ # to it by their attribute `form`.
+ #
+ # Props: form (required: the id of the <form>), cancelHref (required: Cancel is a link, it navigates), sticky (true:
+ # false puts the bar in the page, for the form of a dialog or a line added under a list), cancelLabel, saveLabel,
+ # saveAndNewLabel (null: no button; else a second submit button named `crudit_save_and_new`, value 1), status (true:
+ # says whether the form has unsaved changes), dirty (null: the state is not known, nothing is said until the
+ # controller form-actions hears the form; true or false: the state at the first render), saveHidden (a form with
+ # nothing to save: only the cancel link), guard (true: the dialog that asks to stay or to leave a form with unsaved
+ # changes, opened by the controller form-guard of the form), subject (names what the changes are made to, "the visit
+ # V-0412": without it the dialog says "the form").
+ # Block: after (more buttons, before Save). Contract: docs/components.md.
+ #}
+{% props form, cancelHref, sticky = true, cancelLabel = null, saveLabel = null, saveAndNewLabel = null, status = true, dirty = null, saveHidden = false, guard = true, subject = null %}
+{%- set domain = 'LleCruditUiBundle' -%}
+{%- set controller = '2lenet--crudit-ui-bundle--form-actions' -%}
+{%- set defaults = {class: 'crudit-ui-form-actions' ~ (sticky ? ' crudit-ui-form-actions--sticky' : '')} -%}
+{%- if status -%}
+    {%- set defaults = defaults|merge({
+        'data-controller': controller,
+        ('data-' ~ controller ~ '-form-value'): form,
+        ('data-' ~ controller ~ '-dirty-text-value'): 'crudit_ui.form.actions.dirty'|trans(domain: domain),
+        ('data-' ~ controller ~ '-clean-text-value'): 'crudit_ui.form.actions.clean'|trans(domain: domain),
+    }) -%}
+    {%- if dirty is not null -%}
+        {%- set defaults = defaults|merge({'data-dirty': dirty ? 'true' : 'false'}) -%}
+    {%- endif -%}
+{%- endif -%}
+<div {{ attributes.defaults(defaults) }}>
+    {%- if status %}
+        <p class="crudit-ui-form-actions__status" data-{{ controller }}-target="status"{% if dirty is null %} hidden{% endif %} aria-live="polite">
+            <span class="crudit-ui-form-actions__dot" aria-hidden="true"></span>
+            <span class="crudit-ui-form-actions__text" data-{{ controller }}-target="text">{{ (dirty ? 'crudit_ui.form.actions.dirty' : 'crudit_ui.form.actions.clean')|trans(domain: domain) }}</span>
+        </p>
+    {%- endif %}
+    <twig:LleCruditUi:Button href="{{ cancelHref }}" class="crudit-ui-form-actions__cancel">{{ cancelLabel ?? 'crudit_ui.form.actions.cancel'|trans(domain: domain) }}</twig:LleCruditUi:Button>
+    {%- if not saveHidden %}
+        {%- if saveAndNewLabel is not null %}
+            <twig:LleCruditUi:Button type="submit" form="{{ form }}" name="crudit_save_and_new" value="1" class="crudit-ui-form-actions__secondary">{{ saveAndNewLabel }}</twig:LleCruditUi:Button>
+        {%- endif %}
+        {%- block after %}{% endblock -%}
+        <twig:LleCruditUi:Button type="submit" form="{{ form }}" variant="primary" icon="save">{{ saveLabel ?? 'crudit_ui.form.actions.save'|trans(domain: domain) }}</twig:LleCruditUi:Button>
+    {%- endif %}
+    {%- if guard %}
+        {# The dialog of the controller form-guard (on the <form>): the buttons are found by data-crudit-ui-leave. #}
+        <twig:LleCruditUi:Dialog id="{{ form }}-leave" :title="'crudit_ui.form.leave.title'|trans(domain: domain)" :description="subject is not null ? 'crudit_ui.form.leave.description'|trans({'%subject%': subject}, domain) : 'crudit_ui.form.leave.description_generic'|trans(domain: domain)">
+            <twig:block name="footer">
+                <twig:LleCruditUi:Button autofocus data-crudit-ui-leave="stay">{{ 'crudit_ui.form.leave.stay'|trans(domain: domain) }}</twig:LleCruditUi:Button>
+                <twig:LleCruditUi:Button variant="danger" data-crudit-ui-leave="leave">{{ 'crudit_ui.form.leave.leave'|trans(domain: domain) }}</twig:LleCruditUi:Button>
+            </twig:block>
+        </twig:LleCruditUi:Dialog>
+    {%- endif %}
+</div>

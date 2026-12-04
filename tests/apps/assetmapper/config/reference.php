@@ -744,6 +744,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         library?: "fontawesome"|"bootstrap-icons"|"boxicons"|"flowbite"|"heroicons"|"iconoir"|"ionicons"|"lucide"|"mdi"|"octicons"|"phosphor"|"tabler"|Param, // Icon library of the project: the bundle builds the Iconify name of each icon from it. // Default: "fontawesome"
  *         map?: array<string, scalar|Param|null>,
  *     },
+ *     rtl_languages?: list<scalar|Param|null>,
  * }
  * @psalm-type TwigExtraConfig = array{
  *     cache?: bool|array{
@@ -756,7 +757,7 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         enabled?: bool|Param, // Default: false
  *     },
  *     intl?: bool|array{
- *         enabled?: bool|Param, // Default: false
+ *         enabled?: bool|Param, // Default: true
  *     },
  *     cssinliner?: bool|array{
  *         enabled?: bool|Param, // Default: false

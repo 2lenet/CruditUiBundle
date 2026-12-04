@@ -304,3 +304,55 @@ server, add it to the form:
 They can be used without the theme, in a form written by hand.
 
 The help opened by a button next to a label is the component [Toggletip](components.md#llecrudituitoggletip).
+
+## Behaviours of a form (unsaved changes, validation)
+
+Two controllers on the `<form>`, with the attributes of the Twig function `ui_form_attr()` (`novalidate`, `data-controller`,
+the messages in the language of the page; CruditBundle merges them in its `form_start()`):
+
+```twig
+<form id="visit-form" method="post" {% for name, value in ui_form_attr() %}{{ name }}="{{ value }}" {% endfor %}>…</form>
+<twig:LleCruditUi:Form:Actions form="visit-form" cancelHref="/visits" subject="the visit V-0412" saveAndNewLabel="Save and create another"/>
+```
+
+Options: `validate` (`true`), `guard` (`true`), `dirty` and `submitted` (`false`: the form is sent back by the server with its
+errors, so it already has changes to save and the errors are read again as soon as a field changes), `summaryLevel` (`2`; `3`
+under the title of the form). The attributes `data-controller` are a list: merge them with those of the project.
+
+**`form-validate` : the browser checks first, only the attributes HTML.** `required`, `type` (`email`, `url`, `number`, `date`…),
+`min`, `max`, `step`, `minlength`, `maxlength`, `pattern`, read through `validity`: no rule of the project is written in
+JavaScript. If the form is refused, nothing is sent and the page does not reload; the server would have refused it too. What an
+attribute cannot say (a unique value, two dates that depend on each other, a rule of the business) is the server's and comes
+back in the summary of the page sent back (`Form:ErrorSummary`). The messages are the bundle's (`crudit_ui.form.error.*`, fr / en /
+de / it), never the browser's, and name the field (its label without the star, or the legend of a group of radios) and its
+limit; the `title` of an input with a `pattern` follows its message. A required field that the markup cannot make `required`
+(a translated field in a hidden panel, a combobox, a cron expression) has `aria-required="true"`: an empty value is refused all
+the same. A field that cannot be validated (`willValidate` false: disabled, in a disabled `fieldset`, read-only) is not checked. `data-crudit-ui-novalidate` on a field leaves it out; `formnovalidate` on a button sends without checking. A field whose `aria-invalid`
+is set and removed by another controller (a format helper that checks an address) carries `data-crudit-ui-validity-owned`: `form-validate`
+still checks its attributes, but never clears a state that is not its own.
+
+**Put `Form:ErrorSummary` inside the `<form>`**: `form-validate` looks for the summary of the server there, to replace it and to follow the
+fields as they are corrected. One placed above the form would stay beside the one of the client.
+
+When the form is refused, each field in error has its border, its icon and its message under it (`<id>_error`, in
+`aria-describedby`, with `aria-invalid`), and the summary is built at the top of the form and takes the focus. After a first try
+a field in error is read again as it changes: fixed, its message and its entry go away (and the title: "2 errors left", then "No
+error left"); still wrong, the message follows; an error that only the server gave goes away with the next change of the value.
+A field that becomes wrong after the first try is marked when its value is committed (`change`), not at each key. Before a first
+try nothing is said while typing, but an e-mail or a URL that is not well formed, when the user leaves the field.
+
+**`form-guard`: the changes are not lost without a question.** The values of the form (`FormData`; a file by its name and size)
+are compared with those of the load; a change put back is not a change. Until the user touches the form, what the other
+controllers write at their connection is the starting point, so a form never starts modified. Said by `data-form-dirty` on the
+form and the event `crudit-ui:form-dirty`. Closing the tab, reloading, Back (without Turbo): the native warning of the browser. With Turbo, Back is a visit that restores the page: no `beforeunload` and no `turbo:before-visit`, so nothing is asked; the draft is not lost, it comes back from the snapshot (see below). A click on a link
+of the application (the Cancel link included) or a visit of Turbo (`turbo:before-visit`): the dialog of `Form:Actions` (focus on
+"Stay on the form"; Escape stays; "Leave without saving" clicks the link again, so its own attributes stay: `data-turbo-method`,
+`data-turbo="false"`; a visit with no link is made by `Turbo.visit()`). The click is heard after the controllers of the link have run
+(a link that opens a modal is not held; a link `data-turbo-method` is held before Turbo sends anything: the guard listens on `<html>`, where Turbo listens too). A link with a target, a download, a modifier key, an anchor of the same page, `mailto:`
+or `tel:`, or that only navigates a Turbo Frame, is not a leaving. **Without the dialog** (no `Form:Actions`, or `:guard="false"`)
+a click on a link is left to the browser, whose native warning stands; a visit of Turbo, which never raises it, is confirmed with
+`window.confirm()`. Once a leaving is confirmed, the guard stays aside until the user acts again (a key in the form, a pointer press anywhere on the page): the navigation can take several steps (a form sent by Turbo, then its redirect), and a download or an answer 204 keeps the page. Sending is never a leaving:
+the warning is lifted when the form is sent, back if a listener cancels the sending or if Turbo's answer keeps the page. Another
+form of the page (a search, a logout by POST) is not held, the browser warns natively. A page restored from the cache of the browser takes the
+values it shows as its starting point. With Turbo, a form left with unsaved changes (after "Leave") is stored as modified in the
+snapshot: Back restores what was typed, and the draft stays guarded.

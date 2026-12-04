@@ -65,6 +65,22 @@
                 "enabled": true,
                 "fetch": "eager"
             },
+            "form-actions": {
+                "enabled": true,
+                "fetch": "eager"
+            },
+            "error-summary": {
+                "enabled": true,
+                "fetch": "eager"
+            },
+            "form-guard": {
+                "enabled": true,
+                "fetch": "eager"
+            },
+            "form-validate": {
+                "enabled": true,
+                "fetch": "eager"
+            },
             "pager": {
                 "enabled": true,
                 "fetch": "eager"

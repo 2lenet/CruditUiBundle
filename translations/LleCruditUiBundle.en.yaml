@@ -147,6 +147,41 @@ crudit_ui:
             left_one: "%count% character left"
             left_many: "%count% characters left"
             full: "Maximum number of characters reached"
+        actions:
+            cancel: "Cancel"
+            save: "Save"
+            dirty: "Unsaved changes"
+            clean: "No changes"
+        summary:
+            one: "One error prevents saving"
+            many: "%count% errors prevent saving"
+            none: "No error left"
+            remaining_one: "One error left"
+            remaining_many: "%count% errors left"
+        error:
+            valueMissing: "The field “%field%” is required."
+            valueMissingChoice: "Choose a value for “%field%”."
+            valueMissingFile: "Choose a file for “%field%”."
+            typeMismatchEmail: "“%field%”: enter a valid e-mail address, for example name@example.com."
+            typeMismatchUrl: "“%field%”: enter a valid web address, for example https://example.com."
+            typeMismatch: "“%field%”: the value is not valid."
+            badInput: "“%field%”: the value is not valid."
+            badInputNumber: "“%field%”: enter a number."
+            tooShortOne: "“%field%”: enter at least %min% character."
+            tooShortMany: "“%field%”: enter at least %min% characters."
+            tooLongOne: "“%field%”: %max% character at most."
+            tooLongMany: "“%field%”: %max% characters at most."
+            rangeUnderflow: "“%field%”: enter a value greater than or equal to %min%."
+            rangeOverflow: "“%field%”: enter a value less than or equal to %max%."
+            stepMismatch: "“%field%”: enter a valid value (in steps of %step%)."
+            patternMismatch: "“%field%”: the format is not valid."
+            invalid: "“%field%”: the value is not valid."
+        leave:
+            title: "Leave without saving?"
+            description: "The changes made to %subject% will be lost."
+            description_generic: "The changes made to the form will be lost."
+            stay: "Stay on the form"
+            leave: "Leave without saving"
     language:
         label: Language
     pager:

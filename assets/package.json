@@ -103,6 +103,30 @@
                 "fetch": "eager",
                 "enabled": true
             },
+            "form-actions": {
+                "main": "dist/controllers/form_actions_controller.js",
+                "webpackMode": "eager",
+                "fetch": "eager",
+                "enabled": true
+            },
+            "error-summary": {
+                "main": "dist/controllers/error_summary_controller.js",
+                "webpackMode": "eager",
+                "fetch": "eager",
+                "enabled": true
+            },
+            "form-guard": {
+                "main": "dist/controllers/form_guard_controller.js",
+                "webpackMode": "eager",
+                "fetch": "eager",
+                "enabled": true
+            },
+            "form-validate": {
+                "main": "dist/controllers/form_validate_controller.js",
+                "webpackMode": "eager",
+                "fetch": "eager",
+                "enabled": true
+            },
             "pager": {
                 "main": "dist/controllers/pager_controller.js",
                 "webpackMode": "eager",

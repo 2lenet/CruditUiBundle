@@ -147,6 +147,41 @@ crudit_ui:
             left_one: "%count% carattere rimanente"
             left_many: "%count% caratteri rimanenti"
             full: "Numero massimo di caratteri raggiunto"
+        actions:
+            cancel: "Annulla"
+            save: "Salva"
+            dirty: "Modifiche non salvate"
+            clean: "Nessuna modifica"
+        summary:
+            one: "Un errore impedisce il salvataggio"
+            many: "%count% errori impediscono il salvataggio"
+            none: "Nessun errore rimasto"
+            remaining_one: "Un errore rimasto"
+            remaining_many: "%count% errori rimasti"
+        error:
+            valueMissing: "Il campo «%field%» è obbligatorio."
+            valueMissingChoice: "Scegliere un valore per «%field%»."
+            valueMissingFile: "Scegliere un file per «%field%»."
+            typeMismatchEmail: "«%field%»: inserire un indirizzo e-mail valido, ad esempio nome@esempio.it."
+            typeMismatchUrl: "«%field%»: inserire un indirizzo web valido, ad esempio https://esempio.it."
+            typeMismatch: "«%field%»: il valore non è valido."
+            badInput: "«%field%»: il valore non è valido."
+            badInputNumber: "«%field%»: inserire un numero."
+            tooShortOne: "«%field%»: inserire almeno %min% carattere."
+            tooShortMany: "«%field%»: inserire almeno %min% caratteri."
+            tooLongOne: "«%field%»: al massimo %max% carattere."
+            tooLongMany: "«%field%»: al massimo %max% caratteri."
+            rangeUnderflow: "«%field%»: inserire un valore maggiore o uguale a %min%."
+            rangeOverflow: "«%field%»: inserire un valore minore o uguale a %max%."
+            stepMismatch: "«%field%»: inserire un valore valido (a passi di %step%)."
+            patternMismatch: "«%field%»: il formato non è valido."
+            invalid: "«%field%»: il valore non è valido."
+        leave:
+            title: "Uscire senza salvare?"
+            description: "Le modifiche apportate a %subject% andranno perse."
+            description_generic: "Le modifiche apportate al modulo andranno perse."
+            stay: "Rimanere sul modulo"
+            leave: "Esci senza salvare"
     language:
         label: Lingua
     pager:
