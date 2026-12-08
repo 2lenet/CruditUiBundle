@@ -157,6 +157,12 @@
                 "fetch": "lazy",
                 "enabled": true
             },
+            "rich-text": {
+                "main": "dist/controllers/rich_text_controller.js",
+                "webpackMode": "lazy",
+                "fetch": "lazy",
+                "enabled": true
+            },
             "tabs": {
                 "main": "dist/controllers/tabs_controller.js",
                 "webpackMode": "eager",

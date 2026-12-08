@@ -225,11 +225,84 @@ built from plain values (see the header of the template), since `Tabs` wants a T
 The input of the first language, also pointed by the visible label of the field, gets
 `aria-labelledby="<input_id>_label"`: its name is then "*Title* (*language*)", not the two labels. The controller
 `translatable` (`fetch: lazy`) updates " · empty" on the event `input`; " · error" stays until the form is sent again.
-A rich editor (CKEditor…) in a panel that does not dispatch `input` on its field leaves " · empty" as it was. Unlike
+The [rich text editor](#rich-text) dispatches `input` on its textarea, so the tab follows it (an editor that does not leaves " · empty" as it was). Unlike
 `Tabs`, the panels have no `tabindex`: each one holds an input, the next stop of the keyboard after the tab. The
 controller takes `required` away from the inputs (`aria-required="true"` instead): a required input in a hidden panel
 would stop the form in the browser with no message it can show (see [`novalidate`](#novalidate)); the server refuses an
 empty value.
+
+## Rich text
+
+`@LleCruditUi/form/_rich_text.html.twig` (the field `RichTextEditor` of the crudit-v2 mockup; CruditBundle: `RichTextType`,
+which replaces `CKEditorType` and FOSCKEditorBundle) is a toolbar and an editing area for the HTML of a `<textarea>`,
+with the controller `rich-text` (`fetch: lazy`: a page without an editor does not download it). It is given the HTML of
+the textarea (`input`, `id`), the name of the field (`label`) and, if needed, `tools`, `invalid` and `class` (see the
+header of the template; the kit and CruditBundle include it).
+
+**The textarea stays the field of the form**: its `name`, `id`, `required`, help, error and value are those of any
+textarea, and it is what the form sends. Without JavaScript the toolbar and the area have `hidden` and the textarea is
+shown as it is, a text area of HTML. The controller takes `hidden` away, hides the textarea and follows its changes
+(`disabled`, `readonly`, `aria-invalid`, `aria-describedby`, `aria-required`) on the area. `rows` gives the height of the
+area (8 lines by default).
+
+- **The area** is `div[contenteditable][role="textbox"][aria-multiline]`, named by the label of the field
+  (`label[for]`; a click on the label focuses it), described by the help, the error and a hint of the keyboard ("Formatting
+  toolbar: Alt+F10"), with `dir="auto"`. A required textarea gets `aria-required="true"` instead of `required` (a field with
+  `hidden` cannot show the message of the browser); the server refuses an empty value. `focus()` of the textarea sends the
+  focus to the area: the summary of the errors, the validation of the form and the translated fields (`crudit-ui:reveal`)
+  reach the editor as they reach any field. An empty editor says its `placeholder`.
+- **The toolbar** is `role="toolbar"` named "Formatting: *Title*", with one stop of the Tab key (roving `tabindex`), the
+  arrows (reversed in right-to-left), Home and End between the tools, Escape back to the area, Alt+F10 from the area to
+  the toolbar. Tools: undo, redo, style, size, bold, italic, underline, text colour, background colour, the four alignments (`align-left`, `align-center`, `align-right`, `align-justify`), link, quote, bulleted and numbered lists, outdent and indent
+  (`tools` chooses and orders them; `"|"` separates the groups, which wrap as a whole). A toggle says `aria-pressed`
+  (bold, italic, underline, the alignments, quote, lists; one alignment is pressed); an action that cannot run says `aria-disabled` (undo and redo with nothing to
+  undo; indent and outdent outside a list: they only move the items of a list, never a paragraph). A tool takes the focus back
+  to the area. Each tool is an [IconButton](components.md) with a tooltip that says its shortcut: Ctrl+B, Ctrl+I, Ctrl+U, Ctrl+K
+  (link), Ctrl+Z, Ctrl+Shift+Z, Ctrl+[ and Ctrl+] (outdent and indent a list item).
+- **Menus** (`style`, `size`, `color`, `background`): a button of the toolbar (it keeps the one stop of the Tab key
+  and the arrows of the toolbar) and a list under it, as the [Dropdown](components.md) (disclosure pattern, not an ARIA menu).
+  The down arrow opens the list on the current choice, the arrows (and Home, End) go through it, Enter chooses and goes back to
+  the area, Escape closes it and goes back to the button, Tab closes it and goes on, a click outside closes it. The choice in
+  use is `aria-pressed`. The mouse does not take the focus from the area (the selection stays). The commands are the browser's
+  (`execCommand`), so the undo stack stays.
+  - **Style**: *Normal*, *Title* (`<h2>`), *Subtitle* (`<h3>`), *Small title* (`<h4>`; the page has its `<h1>`), each shown at
+    the size it has in the text. The button shows the style at the caret (its name is "Style: Subtitle"). There are no
+    `heading-1/2/3` tools.
+  - **Size**: seven steps (very small, small, normal, large, very large, huge, giant): a `<span style="font-size:0.7em|0.85em|1.25em|1.5em|1.75em|2em">` (normal has no style; no free size: the steps are relative to the text around, so the font size chosen by the reader still applies).
+  - **Alignment**: four toggle buttons (not a menu: one click, and the state is seen at once): left, centre, right, justified: `style="text-align:left|center|right|justify"` on the paragraph, the
+    heading, the item or the quote. A choice that is the direction of the text anyway (left in a left-to-right block) writes
+    nothing. The values are physical, not `start` and `end`: the user chooses a side.
+  - **Colours** (`color`, `background`): a palette of buttons named by a hidden text (never by the colour alone), "no colour"
+    (default colour, no background) and *Other colour…*, the picker of the browser (an `input type="color"` with no form). A
+    `<span style="color:#rrggbb;background-color:#rrggbb">`. The colour in use is a bar under the icon of the button
+    (decoration, `aria-hidden`). The palettes are the template variables `colors` and `backgrounds` (name => `#rrggbb`; the
+    name is translated `crudit_ui.rich_text.color.<name>`, `.background.<name>`, or shown as it is); `RichTextType` has the
+    options `colors` and `backgrounds`.
+  - What these styles produce is the author's: the contrast and the legibility of the text, in the light and in the dark
+    theme, are not checked.
+- **What is written and kept**: p, h2 to h4, strong, em, u, span, a, blockquote, ul, ol, li, br, and `style` only as above
+  (`utils/html.js` in the browser, `StyleAttributeSanitizer` on the server, the same rules: a colour as `#rrggbb`, the three
+  sizes, the four alignments, nothing else). A paste brings the underline and the alignments, **not** the colours, the
+  backgrounds and the sizes of the page it comes from (a white background or a grey text would stay in the text).
+- **The link** is edited in a [Dialog](components.md): the address (`http`, `https`, `mailto`, `tel` or an address of the site;
+  `example.org` becomes `https://example.org`, an e-mail address `mailto:`; `javascript:` and the like are refused with a
+  message), the text when nothing is selected, and "Remove link" on an existing link. The inputs of the dialog have a `form`
+  attribute that names nothing: they are not sent and are not changes of the form.
+- **Paste and drop**: only the cleaned HTML or the plain text is inserted (nothing of the styles of Word or of a web page: a
+  span in bold becomes `strong`, `<div>` a paragraph, headings from `h1` to `h6` one of the three levels). A file dropped is
+  refused.
+
+**The HTML the editor writes** is cleaned in the browser (`dist/utils/html.js`: `p`, `h2` to `h4`, `strong`, `em`,
+`a[href]`, `blockquote`, `ul`, `ol`, `li`, `br`; no attribute but the `href`) and written in the textarea after each
+change, which gets an `input` event (the tracking of the changes, the validation, the translated fields and the counters
+see the editor as a field) and, when the editor is left, a `change`. This cleaning is not a barrier: the server cleans
+again with the same list (CruditBundle: `HtmlSanitizer`). The area itself is only rewritten when the form is reset, when a
+script changes the value of the textarea, or on a paste: the caret never moves while typing.
+
+The engine is `document.execCommand`, the only way that keeps the undo stack of the browser (Ctrl+Z, the menu, the keyboard of
+a phone). Chrome and Safari (iOS too) are tested; the commands that restructure the text (lists, headings, indentation)
+put the selection back where it was. A table, an image or a style are not part of the editor: what a pasted text brings of
+them is dropped.
 
 ## Cron expression
 
@@ -300,7 +373,8 @@ server, add it to the form:
 `--invalid`, `--disabled`, `__zone`, `__icon`, `__text`, `__browse`, `__input`, `__list`, `__file`, `__file--deleted`,
 `__preview`, `__file-icon`, `__name`, `__label`, `__size`, `__note`, `__action-label`), `crudit-ui-translatable` (`__state`,
 `__state--invalid`, `__panel`), `crudit-ui-cron` (`--invalid`, `__frequency`, `__details`, `__part`, `__hint`, `__days`,
-`__day`, `__day-input`, `__day-label`, `__summary`, `__code`, `__custom`).
+`__day`, `__day-input`, `__day-label`, `__summary`, `__code`, `__custom`), `crudit-ui-rich-text` (`--invalid`, `__toolbar`,
+`__group`, `__separator`, `__heading`, `__area`).
 They can be used without the theme, in a form written by hand.
 
 The help opened by a button next to a label is the component [Toggletip](components.md#llecrudituitoggletip).

@@ -2514,6 +2514,205 @@ try {
         await form.close();
     }
 
+    // Rich text editor (3.2.e): the textarea stays the field, the controller (loaded only by the page that uses it) builds the
+    // toolbar and the area; what is sent is the cleaned HTML, and the form sees an `input` event on the textarea.
+    {
+        const rich = await browser.newPage();
+        await rich.setViewport({width: 1280, height: 900});
+        const downloads = [];
+        rich.on('request', (request) => request.url().includes('rich_text_controller') && downloads.push(request.url()));
+        await rich.goto(new URL('vide', url).href, {waitUntil: 'networkidle0'});
+        assert.equal(downloads.length, 0, 'rich text: a page without an editor downloads its controller');
+        await rich.goto(new URL('crudit-ui/kit', url).href, {waitUntil: 'networkidle0'});
+        const id = 'kit-form-richtext-empty';
+        await rich.waitForSelector(`#${id}_editor:not([hidden])`, {timeout: 5000});
+        assert.equal(downloads.length, 1, 'rich text: the page that uses an editor downloads its controller once');
+
+        const value = () => rich.$eval(`#${id}`, (e) => e.value);
+
+        const pressed = (name) => rich.evaluate((id, name) => document.getElementById(id).closest('.crudit-ui-field').querySelector(`[data-tool="${name}"]`).getAttribute('aria-pressed'), id, name);
+        const click = (name) => rich.evaluate((id, name) => document.getElementById(id).closest('.crudit-ui-field').querySelector(`[data-tool="${name}"]`).click(), id, name);
+        await rich.evaluate((id) => { window.__richInputs = 0; document.getElementById(id).addEventListener('input', () => window.__richInputs++); }, id);
+
+        assert.deepEqual(await rich.evaluate((id) => {
+            const field = document.getElementById(id);
+            const area = document.getElementById(`${id}_editor`);
+            const toolbar = field.parentElement.querySelector('[role="toolbar"]');
+            return [field.hidden, area.hidden, toolbar.hidden, area.getAttribute('role'), area.getAttribute('aria-multiline'), area.getAttribute('aria-labelledby') === document.querySelector(`label[for="${id}"]`).id, toolbar.getAttribute('aria-label')];
+        }, id), [true, false, false, 'textbox', 'true', true, 'Formatting: Comment'], 'rich text: the textarea is hidden, the area is a textbox named by the label, the toolbar by the label too');
+        assert.deepEqual(await rich.evaluate((id) => [...document.getElementById(id).parentElement.querySelectorAll('[data-tool]')].map((t) => t.tabIndex), id), [0, ...Array(18).fill(-1)], 'rich text: one stop of the Tab key in the toolbar');
+
+        await rich.click(`label[for="${id}"]`);
+        assert.equal(await rich.evaluate((id) => document.activeElement.id, id), `${id}_editor`, 'rich text: the label focuses the area');
+        await rich.keyboard.type('Bonjour');
+        assert.equal(await value(), '<p>Bonjour</p>', 'rich text: what is typed is in the textarea');
+        assert.equal((await rich.evaluate(() => window.__richInputs)) > 0, true, 'rich text: the textarea gets an input event (the form sees the change)');
+        await rich.keyboard.press('Shift+Home');
+        await rich.keyboard.press('Control+b');
+        assert.equal(await value(), '<p><strong>Bonjour</strong></p>', 'rich text: Ctrl+B');
+        assert.equal(await pressed('bold'), 'true', 'rich text: the tool says it is pressed');
+        await rich.keyboard.press('Control+b');
+        assert.equal(await value(), '<p>Bonjour</p>', 'rich text: Ctrl+B again');
+        await click('undo');
+        assert.equal((await value()).includes('<strong>'), true, 'rich text: undo');
+        await click('redo');
+        assert.equal(await value(), '<p>Bonjour</p>', 'rich text: redo');
+        // The style menu: opened by a click, a choice formats the paragraph and closes it, the button says the style
+        const style = (tag) => rich.evaluate((id, tag) => document.getElementById(id).closest('.crudit-ui-field').querySelector(`[data-menu="style"] [data-value="${tag}"]`).click(), id, tag);
+        const styleState = () => rich.evaluate((id) => { const f = document.getElementById(id).closest('.crudit-ui-field'); const b = f.querySelector('[data-tool="style"]'); return [b.getAttribute('aria-expanded'), f.querySelector('[data-menu="style"]').hidden, b.textContent.replace(/\s+/g, ' ').trim()]; }, id);
+        assert.deepEqual(await styleState(), ['false', true, 'Style: Normal'], 'rich text: the style menu is closed, the style is a paragraph');
+        await click('style');
+        assert.deepEqual((await styleState()).slice(0, 2), ['true', false], 'rich text: the style button opens the list');
+        await style('h3');
+        assert.equal(await value(), '<h3>Bonjour</h3>', 'rich text: Subtitle is an h3 (the page has its h1)');
+        assert.deepEqual(await styleState(), ['false', true, 'Style: Subtitle'], 'rich text: a choice closes the list, the button says the style');
+        assert.equal(await rich.evaluate((id) => document.activeElement.id, id), `${id}_editor`, 'rich text: the focus is back in the area');
+        await style('p');
+        assert.equal(await value(), '<p>Bonjour</p>', 'rich text: Normal takes the heading away');
+
+        // Underline, alignment, size, colours: the browser's commands, written as the editor (and the server) keep them
+        const choose = (menu, v) => rich.evaluate((id, menu, v) => document.getElementById(id).closest('.crudit-ui-field').querySelector(`[data-menu="${menu}"] [data-value="${v}"]`).click(), id, menu, v);
+        await rich.keyboard.press('Control+a');
+        await rich.keyboard.press('Control+u');
+        assert.equal(await value(), '<p><u>Bonjour</u></p>', 'rich text: Ctrl+U underlines');
+        assert.equal(await pressed('underline'), 'true', 'rich text: the underline tool is pressed');
+        await rich.keyboard.press('Control+u');
+        assert.equal(await value(), '<p>Bonjour</p>', 'rich text: Ctrl+U again');
+        const tool = (name) => rich.evaluate((id, name) => document.getElementById(id).closest('.crudit-ui-field').querySelector(`[data-tool="${name}"]`).click(), id, name);
+        await tool('align-center');
+        assert.equal(await value(), '<p style="text-align:center">Bonjour</p>', 'rich text: centred');
+        assert.deepEqual(await Promise.all(['align-left', 'align-center', 'align-right', 'align-justify'].map(pressed)), ['false', 'true', 'false', 'false'], 'rich text: only the alignment in use is pressed');
+        await tool('align-justify');
+        assert.equal(await value(), '<p style="text-align:justify">Bonjour</p>', 'rich text: justified');
+        await tool('align-left');
+        assert.equal(await value(), '<p>Bonjour</p>', 'rich text: left in a left-to-right text is no style');
+        assert.equal(await pressed('align-left'), 'true', 'rich text: left is pressed without a style');
+        await rich.evaluate((id) => document.getElementById(`${id}_editor`).blur(), id);
+        assert.deepEqual(await Promise.all(['align-left', 'bold', 'underline'].map(pressed)), ['false', 'false', 'false'], 'rich text: outside the editor no tool is pressed');
+        await rich.evaluate((id) => document.getElementById(`${id}_editor`).focus(), id);
+        assert.equal(await pressed('align-left'), 'true', 'rich text: back in the editor the state of the caret is shown again');
+        await rich.keyboard.press('Control+a');
+        await choose('size', 'large');
+        assert.equal((await value()).includes('<span style="font-size:1.25em">Bonjour</span>'), true, `rich text: a larger size is an em (${await value()})`);
+        await choose('size', 'small');
+        assert.equal((await value()).includes('<span style="font-size:0.85em">Bonjour</span>'), true, 'rich text: a smaller size');
+        await choose('size', 'xxx-large');
+        assert.equal((await value()).includes('<span style="font-size:2em">Bonjour</span>'), true, 'rich text: the largest size');
+        await choose('size', 'x-small');
+        assert.equal((await value()).includes('<span style="font-size:0.7em">Bonjour</span>'), true, 'rich text: the smallest size');
+        await choose('size', 'normal');
+        assert.equal((await value()).includes('font-size'), false, 'rich text: the normal size has no style');
+        await rich.keyboard.press('Control+a');
+        await choose('color', '#dc2626');
+        assert.equal((await value()).includes('<span style="color:#dc2626">Bonjour</span>'), true, `rich text: a colour is a #rrggbb (${await value()})`);
+        assert.equal(await rich.evaluate((id) => document.getElementById(id).closest('.crudit-ui-field').querySelector('[data-swatch="color"]').style.getPropertyValue('--crudit-ui-swatch'), id), '#dc2626', 'rich text: the colour in use is shown under the icon');
+        await choose('background', '#fef08a');
+        assert.equal((await value()).includes('color:#dc2626;background-color:#fef08a'), true, `rich text: the colour and the background in one span (${await value()})`);
+        await rich.evaluate((id) => {
+            const field = document.getElementById(id).closest('.crudit-ui-field');
+            const picker = field.querySelector('[data-menu="color"] input[type="color"]');
+            picker.value = '#00ff00';
+            picker.dispatchEvent(new Event('change', {bubbles: true}));
+        }, id);
+        assert.equal((await value()).includes('color:#00ff00'), true, 'rich text: a colour of the picker of the browser');
+        await choose('color', '');
+        await choose('background', '');
+        assert.equal(await value(), '<p>Bonjour</p>', `rich text: no colour, no background (${await value()})`);
+        await rich.keyboard.press('Control+a');
+        await rich.keyboard.press('End');
+        await rich.keyboard.press('Enter');
+        await rich.keyboard.type('un');
+        await click('bulleted-list');
+        await rich.keyboard.press('Enter');
+        await rich.keyboard.type('deux');
+        await click('indent');
+        assert.equal(await value(), '<p>Bonjour</p><ul><li>un<ul><li>deux</li></ul></li></ul>', 'rich text: a list, an item indented');
+        await rich.keyboard.press('Control+[');
+        assert.equal(await value(), '<p>Bonjour</p><ul><li>un</li><li>deux</li></ul>', 'rich text: Ctrl+[ outdents');
+        await click('bulleted-list');
+
+        // The toolbar: Alt+F10, arrows, Home, End, Escape
+        await rich.keyboard.press('Alt+F10');
+        const focusedTool = () => rich.evaluate(() => document.activeElement.dataset.tool ?? null);
+        const first = await focusedTool();
+        assert.equal(first !== null, true, 'rich text: Alt+F10 goes to the toolbar');
+        await rich.keyboard.press('ArrowRight');
+        assert.notEqual(await focusedTool(), first, 'rich text: the right arrow goes to the next tool');
+        await rich.keyboard.press('End');
+        assert.equal(await focusedTool(), 'indent', 'rich text: End goes to the last tool');
+        await rich.keyboard.press('Escape');
+        assert.equal(await rich.evaluate((id) => document.activeElement.id, id), `${id}_editor`, 'rich text: Escape goes back to the area');
+
+        // The style menu by keyboard: ArrowDown opens it on the current style, arrows move, Enter chooses, Escape closes
+        await rich.keyboard.press('Control+End');
+        await rich.keyboard.press('Alt+F10');
+        await rich.keyboard.press('Home');
+        await rich.keyboard.press('ArrowRight');
+        await rich.keyboard.press('ArrowRight');
+        assert.equal(await focusedTool(), 'style', 'rich text: the style button is in the roving toolbar');
+        await rich.keyboard.press('ArrowDown');
+        assert.equal(await rich.evaluate(() => document.activeElement.dataset.value ?? null), 'p', 'rich text: ArrowDown opens the list on the current style');
+        await rich.keyboard.press('ArrowDown');
+        await rich.keyboard.press('ArrowDown');
+        assert.equal(await rich.evaluate(() => document.activeElement.dataset.value ?? null), 'h3', 'rich text: the arrows go through the styles');
+        await rich.keyboard.press('Escape');
+        assert.deepEqual(await rich.evaluate(() => [document.activeElement.dataset.tool, document.activeElement.getAttribute('aria-expanded')]), ['style', 'false'], 'rich text: Escape closes the list and goes back to the button');
+        await rich.keyboard.press('ArrowDown');
+        await rich.keyboard.press('ArrowDown');
+        await rich.keyboard.press('Enter');
+        assert.equal(await rich.evaluate((id) => document.activeElement.id, id), `${id}_editor`, 'rich text: a style chosen goes back to the area');
+        assert.equal((await value()).includes('<h2>'), true, 'rich text: Title by keyboard is an h2');
+        await style('p');
+
+        // A link: a dialog, an address checked, the focus back in the area
+        await rich.keyboard.press('Control+End');
+        await rich.keyboard.press('Enter');
+        await rich.keyboard.press('Control+k');
+        await rich.waitForSelector(`#${id}_link[open]`, {timeout: 3000});
+        await rich.fill(`#${id}_link_url`, 'javascript:alert(1)');
+        await rich.keyboard.press('Enter');
+        assert.equal(await rich.$eval(`#${id}_link_error`, (e) => !e.hidden), true, 'rich text: an address that is not one is refused');
+        assert.equal(await rich.$eval(`#${id}_link_url`, (e) => e.getAttribute('aria-invalid')), 'true', 'rich text: the address is invalid');
+        await rich.fill(`#${id}_link_url`, 'exemple.fr');
+        await rich.fill(`#${id}_link_text`, 'le site');
+        await rich.keyboard.press('Enter');
+        assert.equal((await value()).includes('<a href="https://exemple.fr">le site</a>'), true, 'rich text: the link is inserted, https:// added');
+        assert.equal(await rich.evaluate((id) => document.activeElement.id, id), `${id}_editor`, 'rich text: the focus is back in the area');
+        assert.equal(await rich.evaluate((id) => document.getElementById(`${id}_link_url`).form === null, id), true, 'rich text: the inputs of the dialog are not in the form');
+
+        // A paste: the cleaned HTML only
+        await rich.evaluate((id) => {
+            const area = document.getElementById(`${id}_editor`);
+            area.focus();
+            const data = new DataTransfer();
+            data.setData('text/html', '<meta charset="utf-8"><div style="color:red"><b style="font-weight:normal"><p><span style="font-weight:700">Gras</span> <script>alert(1)</script>et <a href="javascript:x">lien</a></p></b></div>');
+            data.setData('text/plain', 'Gras et lien');
+            area.dispatchEvent(new ClipboardEvent('paste', {clipboardData: data, bubbles: true, cancelable: true}));
+        }, id);
+        const pasted = await value();
+        assert.equal(pasted.includes('<strong>Gras</strong> et lien') && !/script|style|javascript/.test(pasted), true, `rich text: a paste is cleaned (${pasted})`);
+        await rich.evaluate((id) => {
+            const area = document.getElementById(`${id}_editor`);
+            area.focus();
+            const data = new DataTransfer();
+            data.setData('text/html', '<span style="color: rgb(34, 34, 34); background-color: rgb(255, 255, 255); font-size: 12px; text-decoration: underline">Souligné</span>');
+            data.setData('text/plain', 'Souligné');
+            area.dispatchEvent(new ClipboardEvent('paste', {clipboardData: data, bubbles: true, cancelable: true}));
+        }, id);
+        const styled = await value();
+        assert.equal(styled.includes('<u>Souligné</u>') && !/color|background|font-size|#222222|rgb/.test(styled), true, `rich text: a paste keeps the underline and brings no colour, background or size (${styled})`);
+
+        // The state of the textarea follows on the area
+        assert.deepEqual(await rich.evaluate(() => ['kit-form-richtext-invalid', 'kit-form-richtext-readonly', 'kit-form-richtext-disabled'].map((id) => {
+            const area = document.getElementById(`${id}_editor`);
+            return [area.getAttribute('aria-invalid'), area.getAttribute('contenteditable')].join();
+        })), ['true,true', ',false', ',false'], 'rich text: invalid, read-only and disabled editors');
+        assert.equal(await rich.evaluate(() => { document.getElementById('kit-form-richtext-invalid').focus(); return document.activeElement.id; }), 'kit-form-richtext-invalid_editor', 'rich text: the focus of the textarea goes to the area (summary of the errors)');
+        await rich.setViewport({width: 360, height: 800});
+        assert.equal(await rich.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, 'rich text: the page scrolls sideways on a phone');
+        await rich.close();
+    }
+
     assert.deepEqual(errors, [], 'errors while loading the page');
     console.log(`OK ${url}`);
 } finally {

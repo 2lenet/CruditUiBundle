@@ -110,6 +110,17 @@ is now `arrow-up-narrow-wide`): an alias may disappear from a later version of t
 | `bulleted-list` | `list-ul` | `list-ul` | `list-outline` | `list-bullet` |
 | `numbered-list` | `list-ol` | `list-ol` | — | `numbered-list` |
 | `quote` | `quote` | `bxs-quote-alt-right` | `quote-outline` | — |
+| `redo` | `arrow-clockwise` | `redo` | `redo-outline` | `arrow-uturn-right` |
+| `indent` | `indent` | `right-indent` | `indent-outline` | — |
+| `outdent` | `unindent` | `left-indent` | `outdent-outline` | — |
+| `underline` | `type-underline` | `underline` | `letter-underline-outline` | `underline` |
+| `align-left` | `text-left` | `align-left` | `align-left-outline` | `bars-3-bottom-left` |
+| `align-center` | `text-center` | `align-middle` | `align-center-outline` | `bars-3-center-left` |
+| `align-right` | `text-right` | `align-right` | `align-right-outline` | `bars-3-bottom-right` |
+| `align-justify` | `justify` | `align-justify` | `align-justify-outline` | `bars-3` |
+| `text-color` | `fonts` | `font` | `font-color-outline` | `swatch` |
+| `highlight` | `highlighter` | `highlight` | `font-highlight-outline` | `paint-brush` |
+| `text-size` | `textarea-resize` | `font-size` | `text-size-outline` | — |
 | `operator-equals` | — | — | — | `equals` |
 | `operator-not-equals` | — | — | — | — |
 | `operator-less-than` | — | — | — | — |
@@ -196,6 +207,17 @@ is now `arrow-up-narrow-wide`): an alias may disappear from a later version of t
 | `bulleted-list` | `list` | `list-outline` | `list` | `format-list-bulleted` |
 | `numbered-list` | `numbered-list-left` | — | `list-ordered` | `format-list-numbered` |
 | `quote` | `quote` | `quote` | `quote` | `format-quote-close` |
+| `redo` | `redo` | `arrow-redo-outline` | `redo` | `redo` |
+| `indent` | — | — | `indent-increase` | `format-indent-increase` |
+| `outdent` | — | — | `indent-decrease` | `format-indent-decrease` |
+| `underline` | `underline` | — | `underline` | `format-underline` |
+| `align-left` | `align-left` | — | `align-left` | `format-align-left` |
+| `align-center` | `align-center` | — | `align-center` | `format-align-center` |
+| `align-right` | `align-right` | — | `align-right` | `format-align-right` |
+| `align-justify` | `align-justify` | — | `align-justify` | `format-align-justify` |
+| `text-color` | `fill-color` | — | `baseline` | `format-color-text` |
+| `highlight` | `palette` | — | `highlighter` | `format-color-highlight` |
+| `text-size` | `text-size` | — | `a-large-small` | `format-size` |
 | `operator-equals` | — | — | `equal` | `equal` |
 | `operator-not-equals` | — | — | `equal-not` | `not-equal` |
 | `operator-less-than` | — | — | — | `less-than` |
@@ -282,6 +304,17 @@ is now `arrow-up-narrow-wide`): an alias may disappear from a later version of t
 | `bulleted-list` | `list-unordered-24` | `list` | `list` |
 | `numbered-list` | `list-ordered-24` | `list-numbers` | `list-numbers` |
 | `quote` | `quote-24` | `quotes` | `quote` |
+| `redo` | `redo-24` | `arrow-u-up-right` | `arrow-forward-up` |
+| `indent` | — | `text-indent` | `indent-increase` |
+| `outdent` | — | `text-outdent` | `indent-decrease` |
+| `underline` | — | `text-underline` | `underline` |
+| `align-left` | — | `align-left` | `align-left` |
+| `align-center` | — | `align-center-horizontal` | `align-center` |
+| `align-right` | — | `align-right` | `align-right` |
+| `align-justify` | — | `text-align-justify` | `align-justified` |
+| `text-color` | `typography-24` | `palette` | `palette` |
+| `highlight` | `paintbrush-24` | `highlighter` | `highlight` |
+| `text-size` | `text-size` | `text-aa` | `text-size` |
 | `operator-equals` | — | `equals` | `equal` |
 | `operator-not-equals` | — | `not-equals` | `equal-not` |
 | `operator-less-than` | — | `less-than` | `math-lower` |

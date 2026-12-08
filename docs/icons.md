@@ -140,6 +140,17 @@ are not mirrored: the RTL column says which icons are.
 | <img src="images/icons/solid-list-ul.svg" width="16" height="16" alt=""> | `bulleted-list` | `fa7-solid:list-ul` | yes | mockup |
 | <img src="images/icons/solid-list-ol.svg" width="16" height="16" alt=""> | `numbered-list` | `fa7-solid:list-ol` | yes | mockup |
 | <img src="images/icons/solid-quote-right.svg" width="16" height="16" alt=""> | `quote` | `fa7-solid:quote-right` | | mockup |
+| <img src="images/icons/solid-rotate-right.svg" width="16" height="16" alt=""> | `redo` | `fa7-solid:rotate-right` | yes | mockup |
+| <img src="images/icons/solid-indent.svg" width="16" height="16" alt=""> | `indent` | `fa7-solid:indent` | yes | mockup |
+| <img src="images/icons/solid-outdent.svg" width="16" height="16" alt=""> | `outdent` | `fa7-solid:outdent` | yes | mockup |
+| <img src="images/icons/solid-underline.svg" width="16" height="16" alt=""> | `underline` | `fa7-solid:underline` | no | mockup |
+| <img src="images/icons/solid-align-left.svg" width="16" height="16" alt=""> | `align-left` | `fa7-solid:align-left` | no | mockup |
+| <img src="images/icons/solid-align-center.svg" width="16" height="16" alt=""> | `align-center` | `fa7-solid:align-center` | no | mockup |
+| <img src="images/icons/solid-align-right.svg" width="16" height="16" alt=""> | `align-right` | `fa7-solid:align-right` | no | mockup |
+| <img src="images/icons/solid-align-justify.svg" width="16" height="16" alt=""> | `align-justify` | `fa7-solid:align-justify` | no | mockup |
+| <img src="images/icons/solid-font.svg" width="16" height="16" alt=""> | `text-color` | `fa7-solid:font` | no | mockup |
+| <img src="images/icons/solid-highlighter.svg" width="16" height="16" alt=""> | `highlight` | `fa7-solid:highlighter` | no | mockup |
+| <img src="images/icons/solid-text-height.svg" width="16" height="16" alt=""> | `text-size` | `fa7-solid:text-height` | no | mockup |
 
 `link` is in [Actions](#actions).
 
