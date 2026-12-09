@@ -1,0 +1,350 @@
+@use '../tools/a11y' as *;
+
+// Rich text editor (templates/form/_rich_text.html.twig, controller rich-text): a frame with the toolbar above the
+// editing area; the <textarea> of the field is hidden by the controller (without JavaScript it is the only thing shown).
+// The frame draws the border and the focus of the area (the toolbar buttons have their own ring). Invalid
+// (`--invalid`): the border of an error. A tool pressed: filled and framed, not only a colour. Locked (disabled or
+// read-only field): the toolbar is dimmed and the area has the look of a disabled input. The content has the look of
+// the text of the pages (paragraphs, headings from h2, lists, quote, links), the elements the editor writes.
+.crudit-ui-rich-text {
+    min-width: 0;
+    border: 1px solid var(--c-border-strong);
+    border-radius: var(--radius-md);
+    background-color: var(--c-surface);
+
+    &:has(&__area:focus-visible) {
+        border-color: var(--c-focus);
+        @include focus-ring(0);
+    }
+
+    &--invalid {
+        border-color: var(--c-danger-solid);
+    }
+
+    &__toolbar {
+        border-start-start-radius: calc(var(--radius-md) - 1px);
+        border-start-end-radius: calc(var(--radius-md) - 1px);
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-1);
+        padding: var(--space-1);
+        border-block-end: 1px solid var(--c-border);
+        background-color: var(--c-surface-sunken);
+
+        &[data-locked] {
+            opacity: 0.6;
+        }
+
+        .crudit-ui-icon-btn[aria-pressed='true'] {
+            background-color: var(--c-primary-subtle);
+            color: var(--c-primary-text);
+            box-shadow: inset 0 0 0 1px var(--c-primary);
+        }
+    }
+
+    &__group {
+        display: flex;
+        align-items: center;
+        gap: var(--space-1);
+    }
+
+    &__separator {
+        align-self: stretch;
+        inline-size: 1px;
+        margin-block: var(--space-1);
+        margin-inline: var(--space-1);
+        background-color: var(--c-border);
+    }
+
+    // The menus (style, size, alignment, colours): a button of the toolbar and its list under it. The list is not clipped by
+    // the frame (it has no overflow), it overlaps the area.
+    &__menu {
+        position: relative;
+    }
+
+    // As the other tools (an icon button without a frame); the style shows its name, so it is wider
+    &__menu-btn--text.crudit-ui-icon-btn {
+        width: auto;
+        gap: var(--space-1);
+        padding-inline: var(--space-2);
+        font-size: var(--font-size-sm);
+
+        svg {
+            flex: none;
+            inline-size: 1em;
+            block-size: 1em;
+        }
+    }
+
+    // The colour in use, a bar under the icon of a colour menu
+    &__current-colour {
+        position: absolute;
+        inset-block-end: var(--space-1);
+        inset-inline: 25%;
+        block-size: 3px;
+        border-radius: var(--radius-full);
+        background-color: var(--crudit-ui-swatch, transparent);
+    }
+
+    &__panel {
+        position: absolute;
+        inset-block-start: 100%;
+        inset-inline-start: 0;
+        z-index: var(--z-popover);
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-1);
+        min-inline-size: 12rem;
+        margin-block-start: var(--space-1);
+        padding: var(--space-1);
+        border: 1px solid var(--c-border);
+        border-radius: var(--radius-md);
+        background-color: var(--c-surface);
+        box-shadow: var(--shadow-lg);
+
+        &[hidden] {
+            display: none;
+        }
+
+        // Out of the frame at the end of the line: lined up with the end of its button
+        &--end {
+            inset-inline: auto 0;
+        }
+    }
+
+    &__menu-item {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+        inline-size: 100%;
+        padding: var(--space-2);
+        border: 0;
+        border-radius: var(--radius-sm);
+        background-color: transparent;
+        color: var(--c-text);
+        font: inherit;
+        text-align: start;
+        line-height: var(--line-height-heading);
+        cursor: pointer;
+
+        &:hover {
+            background-color: var(--c-surface-sunken);
+        }
+
+        &:focus-visible {
+            @include focus-ring(0);
+        }
+
+        // The one in use: a tint (aria-pressed says it to assistive technologies)
+        &[aria-pressed='true'] {
+            background-color: var(--c-primary-subtle);
+            color: var(--c-primary-text);
+        }
+
+        // Each style and each size shown as it will look in the text
+        &--style-h2 {
+            font-size: var(--font-size-xl);
+            font-weight: var(--font-weight-semibold);
+        }
+
+        &--style-h3 {
+            font-size: var(--font-size-lg);
+            font-weight: var(--font-weight-semibold);
+        }
+
+        &--style-h4 {
+            font-size: var(--font-size-md);
+            font-weight: var(--font-weight-semibold);
+        }
+
+        &--size-x-small {
+            font-size: 0.7em;
+        }
+
+        &--size-small {
+            font-size: 0.85em;
+        }
+
+        &--size-large {
+            font-size: 1.25em;
+        }
+
+        &--size-x-large {
+            font-size: 1.5em;
+        }
+
+        &--size-xx-large {
+            font-size: 1.75em;
+        }
+
+        &--size-xxx-large {
+            font-size: 2em;
+        }
+    }
+
+    // A palette: the colours in a grid, "no colour" above, the picker of the browser under
+    &__panel--color,
+    &__panel--background {
+        min-inline-size: 11rem;
+        max-inline-size: 14rem;
+    }
+
+    &__palette {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: var(--space-1);
+        padding: var(--space-1);
+    }
+
+    &__colour {
+        position: relative;
+        aspect-ratio: 1;
+        border: 1px solid var(--c-border-strong);
+        border-radius: var(--radius-sm);
+        background-color: var(--crudit-ui-swatch);
+        cursor: pointer;
+
+        &:hover {
+            border-color: var(--c-text);
+        }
+
+        &:focus-visible {
+            @include focus-ring(1px);
+        }
+
+        // The one in use: a frame inside the swatch, so that it does not rest on the colour alone
+        &[aria-pressed='true'] {
+            outline: 2px solid var(--c-primary);
+            outline-offset: 1px;
+        }
+    }
+
+    &__custom {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: var(--space-2);
+        padding: var(--space-1) var(--space-2);
+        color: var(--c-text);
+        font-size: var(--font-size-sm);
+        cursor: pointer;
+
+        input[type='color'] {
+            inline-size: 2rem;
+            block-size: 1.5rem;
+            padding: 0;
+            border: 1px solid var(--c-border-strong);
+            border-radius: var(--radius-sm);
+            background: none;
+            cursor: pointer;
+
+            &:focus-visible {
+                @include focus-ring(1px);
+            }
+        }
+    }
+
+    // The area is an .crudit-ui-input: its border and its ring are the frame's
+    &__area.crudit-ui-input {
+        position: relative;
+        display: block;
+        height: auto;
+        min-height: calc(var(--crudit-ui-rich-text-rows, 8) * 1.5em + 2 * var(--space-3));
+        max-height: 60vh;
+        padding: var(--space-3);
+        border: 0;
+        border-radius: 0 0 calc(var(--radius-md) - 1px) calc(var(--radius-md) - 1px);
+        overflow-y: auto;
+        line-height: var(--line-height-base);
+        overflow-wrap: anywhere;
+
+        &:focus-visible {
+            outline: 0;
+        }
+
+        // The placeholder of the textarea, in front of the first paragraph
+        &[data-empty]::before {
+            content: attr(data-placeholder);
+            float: inline-start;
+            block-size: 0;
+            color: var(--c-text-muted);
+            pointer-events: none;
+        }
+
+        &[aria-disabled] {
+            background-color: var(--c-surface-sunken);
+            color: var(--c-text-muted);
+            cursor: not-allowed;
+        }
+
+        > :first-child {
+            margin-block-start: 0;
+        }
+
+        > :last-child {
+            margin-block-end: 0;
+        }
+
+        p,
+        ul,
+        ol,
+        blockquote {
+            margin: 0 0 var(--space-2);
+        }
+
+        h2,
+        h3,
+        h4 {
+            margin: var(--space-4) 0 var(--space-2);
+            font-weight: var(--font-weight-semibold);
+            line-height: var(--line-height-heading);
+        }
+
+        h2 {
+            font-size: var(--font-size-xl);
+        }
+
+        h3 {
+            font-size: var(--font-size-lg);
+        }
+
+        h4 {
+            font-size: var(--font-size-md);
+        }
+
+        ul,
+        ol {
+            padding-inline-start: var(--space-5);
+        }
+
+        ul {
+            list-style: disc;
+        }
+
+        ol {
+            list-style: decimal;
+        }
+
+        li > ul,
+        li > ol {
+            margin-block: 0;
+        }
+
+        // A browser writes <b> and <i> in the area: the same look as strong and em (cleaned when saved)
+        b {
+            font-weight: var(--font-weight-semibold);
+        }
+
+        blockquote {
+            padding-inline-start: var(--space-3);
+            border-inline-start: 3px solid var(--c-border-strong);
+            color: var(--c-text-muted);
+        }
+
+        a {
+            color: var(--c-link);
+            text-decoration: underline;
+        }
+    }
+}

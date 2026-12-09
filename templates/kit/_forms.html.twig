@@ -217,6 +217,38 @@
             </fieldset>
         {%- endfor %}
 
+        {#- Rich text: a toolbar and an editing area for the HTML of a textarea (the field of the form); states: with a text, empty with a placeholder, in error, read-only, disabled -#}
+        {%- for rich in [
+            {id: 'kit-form-richtext', label: 'Instructions', help: 'Headings, bold, italic, links, quotes and lists. Alt+F10 goes to the toolbar.', value: '<h2>Before the visit</h2><p>Call the <strong>customer</strong> the day before, then check the <em>access</em> to the <a href="https://example.org/plan">site plan</a>.</p><ul><li>Badge at the desk</li><li>Spare parts<ul><li>Filters</li></ul></li></ul><blockquote><p>Never work alone on the roof.</p></blockquote>', required: true},
+            {id: 'kit-form-richtext-empty', label: 'Comment', placeholder: 'Write the comment here…', value: '', rows: 4},
+            {id: 'kit-form-richtext-invalid', label: 'Closing report', value: '', invalid: 'The closing report is required.', required: true, rows: 4},
+            {id: 'kit-form-richtext-readonly', label: 'History (read-only)', value: '<p>Written by <strong>the customer service</strong>.</p>', readonly: true, rows: 3},
+            {id: 'kit-form-richtext-disabled', label: 'Archive (disabled)', value: '<p>Archived text.</p>', disabled: true, rows: 3},
+        ] -%}
+            <div class="crudit-ui-field{{ rich.invalid|default(false) ? ' crudit-ui-field--invalid' : '' }}">
+                <div class="crudit-ui-field__label-row">
+                    <label for="{{ rich.id }}" class="crudit-ui-label">{{ rich.label }}{% if rich.required|default(false) %}<span class="crudit-ui-required" aria-hidden="true">&nbsp;*</span>{% endif %}</label>
+                </div>
+                {{ include('@LleCruditUi/form/_rich_text.html.twig', {
+                    id: rich.id,
+                    label: rich.label,
+                    invalid: rich.invalid|default(false) is not same as(false),
+                    input: '<textarea id="' ~ rich.id ~ '" name="' ~ rich.id ~ '" class="crudit-ui-input crudit-ui-textarea" rows="' ~ rich.rows|default(8) ~ '"'
+                        ~ (rich.placeholder|default(null) ? ' placeholder="' ~ rich.placeholder|e('html_attr') ~ '"' : '')
+                        ~ (rich.required|default(false) ? ' required' : '')
+                        ~ (rich.readonly|default(false) ? ' readonly' : '')
+                        ~ (rich.disabled|default(false) ? ' disabled' : '')
+                        ~ (rich.invalid|default(false) ? ' aria-invalid="true"' : '')
+                        ~ ' aria-describedby="' ~ rich.id ~ (rich.invalid|default(false) ? '_error' : '_help') ~ '">' ~ rich.value|e ~ '</textarea>',
+                }, with_context: false) }}
+                {%- if rich.invalid|default(false) %}
+                    <p id="{{ rich.id }}_error" class="crudit-ui-error">{{ ui_icon('error') }}<span>{{ rich.invalid }}</span></p>
+                {%- else %}
+                    <div id="{{ rich.id }}_help" class="crudit-ui-help">{{ rich.help|default('') }}</div>
+                {%- endif %}
+            </div>
+        {%- endfor %}
+
         <div class="crudit-ui-field">
             <div class="crudit-ui-field__label-row">
                 <label for="kit-form-active" class="crudit-ui-label">Active</label>

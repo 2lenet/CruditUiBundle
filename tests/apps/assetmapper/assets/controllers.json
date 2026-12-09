@@ -85,6 +85,10 @@
                 "enabled": true,
                 "fetch": "eager"
             },
+            "rich-text": {
+                "enabled": true,
+                "fetch": "lazy"
+            },
             "saved-filters": {
                 "enabled": true,
                 "fetch": "eager"
