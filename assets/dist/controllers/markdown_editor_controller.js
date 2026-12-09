@@ -197,12 +197,17 @@ export default class extends Controller {
         if (kind === 'code' && selected.includes('\n')) {
             const fence = '```';
             if (text.slice(0, start).endsWith(`${fence}\n`) && text.slice(end).startsWith(`\n${fence}`)) {
-                this.edit(start - 4, end + 4, selected, start - 4, end - 4);
+                // The line breaks that the tool added around the fences go with them (and only those: the text had them otherwise)
+                const added = this.fence?.start === start - 4 ? this.fence : { lead: false, trail: false };
+                const from = start - 4 - (added.lead ? 1 : 0);
+                this.fence = null;
+                this.edit(from, end + 4 + (added.trail ? 1 : 0), selected, from, from + selected.length);
             } else {
                 // The fences are on lines of their own
                 const lead = start === 0 || text[start - 1] === '\n' ? '' : '\n';
                 const trail = end === text.length || text[end] === '\n' ? '' : '\n';
                 this.edit(start, end, `${lead}${fence}\n${selected}\n${fence}${trail}`, start + lead.length + 4, end + lead.length + 4);
+                this.fence = { start: start + lead.length, lead: lead !== '', trail: trail !== '' };
             }
 
             return;
@@ -382,6 +387,22 @@ export default class extends Controller {
         this.edit(first, last, text, first, first + text.length);
     }
 
+    // The text before a line ends inside a fenced block of code: a fence of three or more ` or ~ opens it, and only a fence of the
+    // same character, at least as long, closes it (a shorter one, or the other character, is code)
+    inFence(before) {
+        let open = null;
+        for (const row of before.split('\n')) {
+            if (open === null) {
+                const opening = row.match(/^ {0,3}(`{3,}|~{3,})/);
+                open = opening ? { char: opening[1][0], length: opening[1].length } : null;
+            } else if (new RegExp(`^ {0,3}\\${open.char}{${open.length},}\\s*$`).test(row)) {
+                open = null;
+            }
+        }
+
+        return open !== null;
+    }
+
     // Enter at the end of a list item or of a quoted line: the next one, or the end of the list on an empty one
     keydown = (event) => {
         if (event.altKey && event.key === 'F10') {
@@ -416,7 +437,7 @@ export default class extends Controller {
             return;
         }
         // Inside a fenced block of code Enter is only a line break
-        if (value.slice(0, lineStart).split('\n').filter((row) => /^\s*(```|~~~)/.test(row)).length % 2 === 1) {
+        if (this.inFence(value.slice(0, lineStart))) {
             return;
         }
         const line = value.slice(lineStart, start);

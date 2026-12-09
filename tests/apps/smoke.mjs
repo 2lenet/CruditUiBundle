@@ -2798,6 +2798,13 @@ try {
         await md.evaluate((id) => { const field = document.getElementById(id); field.setSelectionRange(7, 14); }, id);
         await tool('code');
         assert.equal(await value(), 'before \n```\none\ntwo\n```\n after', 'markdown: fences on lines of their own');
+        await tool('code');
+        assert.equal(await value(), 'before one\ntwo after', 'markdown: the second click takes the fences and their line breaks away');
+        // A longer fence is closed by a fence as long, not by a shorter one
+        await md.keyboard.press('Control+a');
+        await md.keyboard.type('````\n```\n- foo');
+        await md.keyboard.press('Enter');
+        assert.equal(await value(), '````\n```\n- foo\n', 'markdown: a shorter fence does not close a block of code');
         // Locked editors do nothing
         assert.deepEqual(await md.evaluate(() => ['kit-form-markdown-readonly', 'kit-form-markdown-disabled'].map((id) => {
             const field = document.getElementById(id);
