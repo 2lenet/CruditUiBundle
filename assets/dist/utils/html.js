@@ -21,7 +21,7 @@ const INLINE_TAGS = new Set(['strong', 'em', 'u', 'span', 'a', 'br']);
 // font-size: the sizes the editor offers, in em (the normal size has no style); the keywords and the sizes of <font>
 // that the browser writes for them
 export const SIZES = ['0.7em', '0.85em', '1.25em', '1.5em', '1.75em', '2em'];
-const SIZE_KEYWORDS = { 'xx-small': 0, 'x-small': 0, small: 1, large: 2, 'x-large': 3, 'xx-large': 4, 'xxx-large': 5 };
+export const SIZE_KEYWORDS = { 'xx-small': 0, 'x-small': 0, small: 1, large: 2, 'x-large': 3, 'xx-large': 4, 'xxx-large': 5 };
 const FONT_SIZES = { 1: 0, 2: 1, 4: 2, 5: 3, 6: 4, 7: 5 };
 export const ALIGNS = ['left', 'center', 'right', 'justify'];
 const STYLED_BLOCKS = new Set(['p', 'h2', 'h3', 'h4', 'li', 'blockquote']);
@@ -34,7 +34,7 @@ const SPACES = /^[ \t\r\n]*$/;
  */
 export function normalizeUrl(value) {
     const url = String(value ?? '').trim();
-    if (url === '' || /[\s<>"]/.test(url)) {
+    if (url === '' || /[\s<>"\\]/.test(url)) {
         return null;
     }
     if (/^(https?:\/\/|mailto:|tel:)\S+$/i.test(url) || (/^[/#]/.test(url) && !url.startsWith('//'))) {
@@ -207,6 +207,12 @@ function copy(source, target, document) {
         }
         if (name === null) {
             copy(node, target, document);
+            // The cells of a table, unwrapped, would stick their texts together
+            if (tag === 'td' || tag === 'th') {
+                target.append(document.createTextNode(' '));
+            } else if (tag === 'tr') {
+                target.append(document.createElement('br'));
+            }
 
             return;
         }
@@ -218,9 +224,19 @@ function copy(source, target, document) {
             element.setAttribute('href', normalizeUrl(node.getAttribute('href')));
         }
         target.append(element);
-        if (name !== 'br') {
-            copy(node, element, document);
+        if (name === 'br') {
+            return;
         }
+        // A block in bold or in italic (<p style="font-weight:bold"> of a paste): its content is
+        let inner = element;
+        if (STYLED_BLOCKS.has(name)) {
+            [bold ? 'strong' : null, italic ? 'em' : null].filter(Boolean).forEach((wrapper) => {
+                const wrapperElement = document.createElement(wrapper);
+                inner.append(wrapperElement);
+                inner = wrapperElement;
+            });
+        }
+        copy(node, inner, document);
     });
 }
 

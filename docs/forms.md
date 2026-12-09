@@ -258,7 +258,7 @@ area (8 lines by default).
   (bold, italic, underline, the alignments, quote, lists; one alignment is pressed); an action that cannot run says `aria-disabled` (undo and redo with nothing to
   undo; indent and outdent outside a list: they only move the items of a list, never a paragraph). A tool takes the focus back
   to the area. Each tool is an [IconButton](components.md) with a tooltip that says its shortcut: Ctrl+B, Ctrl+I, Ctrl+U, Ctrl+K
-  (link), Ctrl+Z, Ctrl+Shift+Z, Ctrl+[ and Ctrl+] (outdent and indent a list item).
+  (link), Ctrl+Z, Ctrl+Shift+Z, Ctrl+[ and Ctrl+] (outdent and indent a list item; by the position of the key, so on an AZERTY keyboard the keys of "^" and "$").
 - **Menus** (`style`, `size`, `color`, `background`): a button of the toolbar (it keeps the one stop of the Tab key
   and the arrows of the toolbar) and a list under it, as the [Dropdown](components.md) (disclosure pattern, not an ARIA menu).
   The down arrow opens the list on the current choice, the arrows (and Home, End) go through it, Enter chooses and goes back to
@@ -281,7 +281,7 @@ area (8 lines by default).
   - What these styles produce is the author's: the contrast and the legibility of the text, in the light and in the dark
     theme, are not checked.
 - **What is written and kept**: p, h2 to h4, strong, em, u, span, a, blockquote, ul, ol, li, br, and `style` only as above
-  (`utils/html.js` in the browser, `StyleAttributeSanitizer` on the server, the same rules: a colour as `#rrggbb`, the three
+  (`utils/html.js` in the browser, `StyleAttributeSanitizer` on the server, the same rules: a colour as `#rrggbb`, the six
   sizes, the four alignments, nothing else). A paste brings the underline and the alignments, **not** the colours, the
   backgrounds and the sizes of the page it comes from (a white background or a grey text would stay in the text).
 - **The link** is edited in a [Dialog](components.md): the address (`http`, `https`, `mailto`, `tel` or an address of the site;
@@ -293,7 +293,7 @@ area (8 lines by default).
   refused.
 
 **The HTML the editor writes** is cleaned in the browser (`dist/utils/html.js`: `p`, `h2` to `h4`, `strong`, `em`,
-`a[href]`, `blockquote`, `ul`, `ol`, `li`, `br`; no attribute but the `href`) and written in the textarea after each
+`u`, `span`, `a[href]`, `blockquote`, `ul`, `ol`, `li`, `br`; attributes: the `href`, and a `style` of a closed list, see above) and written in the textarea after each
 change, which gets an `input` event (the tracking of the changes, the validation, the translated fields and the counters
 see the editor as a field) and, when the editor is left, a `change`. This cleaning is not a barrier: the server cleans
 again with the same list (CruditBundle: `HtmlSanitizer`). The area itself is only rewritten when the form is reset, when a
@@ -374,7 +374,7 @@ server, add it to the form:
 `__preview`, `__file-icon`, `__name`, `__label`, `__size`, `__note`, `__action-label`), `crudit-ui-translatable` (`__state`,
 `__state--invalid`, `__panel`), `crudit-ui-cron` (`--invalid`, `__frequency`, `__details`, `__part`, `__hint`, `__days`,
 `__day`, `__day-input`, `__day-label`, `__summary`, `__code`, `__custom`), `crudit-ui-rich-text` (`--invalid`, `__toolbar`,
-`__group`, `__separator`, `__heading`, `__area`).
+`__group`, `__separator`, `__menu`, `__menu-btn`, `__panel`, `__menu-item`, `__palette`, `__colour`, `__current-colour`, `__custom`, `__area`).
 They can be used without the theme, in a form written by hand.
 
 The help opened by a button next to a label is the component [Toggletip](components.md#llecrudituitoggletip).

@@ -83,7 +83,7 @@
                                 {#- Any other colour: the picker of the browser (no form: it is not a field of the form) -#}
                                 <label class="crudit-ui-rich-text__custom">
                                     <span>{{ 'crudit_ui.rich_text.custom_colour'|trans({}, domain) }}</span>
-                                    <input type="color" form="{{ field_id }}_link_none" value="{{ tool == 'color' ? '#2563eb' : '#fef08a' }}" data-action="change->{{ rt }}#pick">
+                                    <input type="color" form="{{ field_id }}_no_form" value="{{ tool == 'color' ? '#2563eb' : '#fef08a' }}" data-action="change->{{ rt }}#pick">
                                 </label>
                             {%- else -%}
                                 {%- for value, key in menu.items -%}
@@ -113,12 +113,12 @@
             {#- The inputs have no form (form attribute to nothing): they are not sent, they are not changes of the form -#}
             <div class="crudit-ui-field">
                 <label class="crudit-ui-label" for="{{ field_id }}_link_url">{{ 'crudit_ui.rich_text.link.url'|trans({}, domain) }}</label>
-                <input id="{{ field_id }}_link_url" type="text" form="{{ field_id }}_link_none" class="crudit-ui-input" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" autofocus aria-describedby="{{ field_id }}_link_error" data-{{ rt }}-target="url" data-action="keydown->{{ rt }}#linkKeydown input->{{ rt }}#hideError">
+                <input id="{{ field_id }}_link_url" type="text" form="{{ field_id }}_no_form" class="crudit-ui-input" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" autofocus aria-describedby="{{ field_id }}_link_error" data-{{ rt }}-target="url" data-action="keydown->{{ rt }}#linkKeydown input->{{ rt }}#hideError">
                 <p id="{{ field_id }}_link_error" class="crudit-ui-error" role="alert" hidden data-{{ rt }}-target="error">{{ ui_icon('error') }}<span>{{ 'crudit_ui.rich_text.link.invalid'|trans({}, domain) }}</span></p>
             </div>
             <div class="crudit-ui-field" data-{{ rt }}-target="textRow" hidden>
                 <label class="crudit-ui-label" for="{{ field_id }}_link_text">{{ 'crudit_ui.rich_text.link.text'|trans({}, domain) }}</label>
-                <input id="{{ field_id }}_link_text" type="text" form="{{ field_id }}_link_none" class="crudit-ui-input" autocomplete="off" data-{{ rt }}-target="text" data-action="keydown->{{ rt }}#linkKeydown">
+                <input id="{{ field_id }}_link_text" type="text" form="{{ field_id }}_no_form" class="crudit-ui-input" autocomplete="off" data-{{ rt }}-target="text" data-action="keydown->{{ rt }}#linkKeydown">
             </div>
         </twig:block>
         <twig:block name="footer">

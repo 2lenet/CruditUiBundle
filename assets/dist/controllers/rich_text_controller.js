@@ -1,7 +1,8 @@
 import { Controller } from '@hotwired/stimulus';
-import { SIZES, cleanHtml, editableHtml, normalizeColor, normalizeUrl, textToHtml } from '../utils/html.js';
+import { SIZES, SIZE_KEYWORDS, cleanHtml, editableHtml, normalizeColor, normalizeUrl, textToHtml } from '../utils/html.js';
 
-// "No colour" paints with these, which the cleaning drops
+// "No colour" paints with these, which the cleaning drops. They are sentinels: a user who picks exactly #000001 or
+// #fffffe in the browser's picker gets "no colour" (nobody can tell them from black and white)
 const NO_COLOR = '#000001';
 const NO_BACKGROUND = '#fffffe';
 
@@ -19,7 +20,7 @@ const NO_BACKGROUND = '#fffffe';
  * Engine: document.execCommand, the only way that keeps the undo stack of the browser (Ctrl+Z, the menu, the keyboard
  * of the phone). Every change goes through it, pastes and drops included. The paragraphs are <p>
  * (defaultParagraphSeparator). After each change the HTML of the area is cleaned (utils/html.js: p, h2 to h4, strong,
- * em, a, blockquote, ul, ol, li, br) and written in the textarea, which gets an `input` event: the tracking of the
+ * em, u, span, a, blockquote, ul, ol, li, br) and written in the textarea, which gets an `input` event: the tracking of the
  * changes (form-guard, form-actions), the validation and the counters see the editor as a field. The area itself
  * is not rewritten while the user types (the caret would go): only a paste, a reset of the form or a value changed by
  * a script reload it.
@@ -28,16 +29,16 @@ const NO_BACKGROUND = '#fffffe';
  * Escape back to the area. Alt+F10 goes from the area to the toolbar. A tool is a toggle (aria-pressed: bold, italic, underline,
  * alignments, quote, lists) or an action (aria-disabled when it cannot run: undo, redo, indent and outdent, which only
  * work in a list). A tool takes the focus back to the area. Shortcuts: Ctrl+B, Ctrl+I, Ctrl+U, Ctrl+K (link), Ctrl+] and Ctrl+[
- * (indent and outdent a list item), Ctrl+Z, Ctrl+Shift+Z (the browser's).
+ * (indent and outdent a list item; the keys at the place of the brackets of a US keyboard, as on AZERTY they need AltGr), Ctrl+Z, Ctrl+Shift+Z (the browser's).
  *
  * Menus: a tool that opens a list (style, size, text colour, background colour) is a button in the toolbar and a
  * list under it (disclosure pattern, as the Dropdown). Style: normal, title (<h2>: the page has its <h1>), subtitle (<h3>),
- * small title (<h4>); its button shows the style at the caret. Size: seven steps, from very small to very large (a span with a
+ * small title (<h4>); its button shows the style at the caret. Size: six sizes and normal, from very small to very large (a span with a
  * font-size in em; normal has none). Alignment: four toggle tools (align-left, -center, -right, -justify; text-align on the block, one of them pressed). Colours: a palette of buttons, "no
  * colour" and any colour of the browser's picker (a span with color and background-color). The command is the browser's
  * (execCommand: foreColor, hiliteColor, fontSize, justify…): the undo stack stays; what it writes is cleaned (utils/html.js).
- * "No colour" paints with a colour the cleaning drops. Enter, Space or the down arrow open a list on the current choice, the
- * arrows go through it, Escape or a click outside close it and give the focus back to the button, a choice closes it and goes
+ * "No colour" paints with a colour the cleaning drops. A click opens the list; the down arrow opens it and puts the focus on the
+ * current choice, the arrows go through it, Escape or a click outside close it and give the focus back to the button, a choice closes it and goes
  * back to the area.
  *
  * Link: a dialog with the address (http, https, mailto, tel, or an address of the site; "example.org" becomes https://,
@@ -82,6 +83,7 @@ export default class extends Controller {
         // A required field hidden would stop the form in the browser with no message it can show: aria-required
         if (this.field.required) {
             this.field.required = false;
+            this.requiredByField = true;
             this.field.setAttribute('aria-required', 'true');
         }
         this.mirror();
@@ -141,6 +143,11 @@ export default class extends Controller {
             return;
         }
         delete this.field.focus;
+        // connect() moved `required` to aria-required: the field is a plain textarea again
+        if (this.field.getAttribute('aria-required') === 'true' && this.requiredByField) {
+            this.field.required = true;
+            this.field.removeAttribute('aria-required');
+        }
         this.field.hidden = false;
         this.field.removeAttribute('tabindex');
         this.toolbarTarget.hidden = true;
@@ -242,8 +249,9 @@ export default class extends Controller {
         if (!(event.ctrlKey || event.metaKey) || event.altKey) {
             return;
         }
-        const commands = { b: 'bold', i: 'italic', u: 'underline', k: 'link', ']': 'indent', '[': 'outdent' };
-        const command = commands[event.key.toLowerCase()];
+        // The brackets by the key (event.code): on an AZERTY keyboard "[" and "]" need AltGr, which is Ctrl+Alt
+        const commands = { b: 'bold', i: 'italic', u: 'underline', k: 'link' };
+        const command = event.code === 'BracketRight' ? 'indent' : event.code === 'BracketLeft' ? 'outdent' : commands[event.key.toLowerCase()];
         if (command && !event.shiftKey) {
             event.preventDefault();
             this.run(command);
@@ -623,6 +631,7 @@ export default class extends Controller {
             }
             document.execCommand('styleWithCSS', false, false);
             this.dropNoColor();
+            this.normalizeSizes();
         }
         this.restructure(offsets);
         this.sync();
@@ -653,6 +662,31 @@ export default class extends Controller {
             }
             if (normalizeColor(style.backgroundColor) === NO_BACKGROUND) {
                 style.removeProperty('background-color');
+            }
+            if (!element.getAttribute('style')?.trim()) {
+                element.removeAttribute('style');
+                if (element.tagName === 'SPAN') {
+                    element.replaceWith(...element.childNodes);
+                }
+            }
+        });
+    }
+
+    // fontSize writes the keywords of CSS (large, x-small…), absolute: the area shows another size than the one sent (1.25em,
+    // relative to the block, so smaller than large in a title). They are rewritten in em, as the value has them; the normal
+    // size (medium) is no style
+    normalizeSizes() {
+        this.areaTarget.querySelectorAll('[style]').forEach((element) => {
+            const size = element.style.fontSize.replace('-webkit-', '');
+            if (!size) {
+                return;
+            }
+            if (size === 'medium') {
+                element.style.removeProperty('font-size');
+            } else if (size in SIZE_KEYWORDS) {
+                element.style.fontSize = SIZES[SIZE_KEYWORDS[size]];
+            } else {
+                return;
             }
             if (!element.getAttribute('style')?.trim()) {
                 element.removeAttribute('style');
