@@ -304,6 +304,44 @@ a phone). Chrome and Safari (iOS too) are tested; the commands that restructure 
 put the selection back where it was. A table, an image or a style are not part of the editor: what a pasted text brings of
 them is dropped.
 
+
+## Markdown editor
+
+`@LleCruditUi/form/_markdown.html.twig` (CruditBundle: `MarkdownType`, which replaces the EasyMDE editor) is a toolbar and a
+preview around a `<textarea>` that holds Markdown, with the controller `markdown-editor` (`fetch: lazy`). It is the frame of
+the [rich text](#rich-text) (`crudit-ui-rich-text crudit-ui-rich-text--markdown`) with the textarea in place of the editing
+area. It is given the textarea (`input`, `id`), the name of the field (`label`) and, if needed, `tools`, `preview_url`,
+`preview_token`, `invalid` and `class` (see the header of the template).
+
+**The textarea stays the field of the form and shows the Markdown itself**: what the form sends is what is typed, and without
+JavaScript the toolbar and the preview have `hidden` and the textarea works as it is. `rows` gives the height (8 lines by default).
+
+- **The tools write the syntax** around the selection, through `execCommand('insertText')`, so the undo stack of the browser
+  (Ctrl+Z, the menu, the keyboard of a phone) keeps every change. *Bold* (`**`), *italic* (`*`) and *code* (`` ` ``, a fenced
+  block when several lines are selected) wrap the selection, or take the markers away when it is already wrapped; with nothing
+  selected they put the two markers and the caret between them. *Quote*, *bulleted list* and *numbered list* add or take away a
+  prefix on every line of the selection (a list becomes the other kind, a numbered list counts up). *Outdent* and *indent* move the items of a list by four spaces (nested lists; `aria-disabled` on other lines; Ctrl+[ and Ctrl+]). The *style* menu (normal,
+  title `##`, subtitle `###`, small title `####`, as in the rich text) sets the heading level of the lines. The toolbar shows the
+  state at the caret: `aria-pressed` on the tools, the style in its button.
+- **Enter in a list or a quote** goes on with the next item (the number counts up) and, on an empty item, ends the list.
+- **The toolbar** is the one of the rich text: `role="toolbar"` named "Formatting: *Title*", one stop of the Tab key, the arrows
+  (reversed in right-to-left), Home and End, Escape back to the text, Alt+F10 from the text to the toolbar. Shortcuts: Ctrl+B,
+  Ctrl+I, Ctrl+K (link), Ctrl+Z, Ctrl+Shift+Z. `tools` chooses and orders them (`undo`, `redo`, `style`, `bold`, `italic`,
+  `link`, `quote`, `code`, `bulleted-list`, `numbered-list`, `outdent`, `indent`, `preview`; `"|"` separates the groups).
+- **The link** is a [Dialog](components.md) (address and text) that writes `[text](address)`; with the caret in a link of the text it
+  edits it, and "Remove the link" keeps the text.
+- **The preview** is a toggle (`aria-pressed`). The Markdown is sent to the server (`POST preview_url`, `markdown` and
+  `_token` = `preview_token`), which answers the HTML fragment the page shows for this text, so the preview is what will be read
+  (there is no converter in the browser that could differ). While it is shown: the textarea is out of sight but stays in the page and in
+  the form, with its value (`aria-hidden`, `tabindex="-1"`; a required field that is not there could not show its message), the
+  other tools are `aria-disabled`, the focus goes to the preview (`role="region"`, named "Preview of the text") and a `role="status"` says
+  *Loading* / *Preview shown* / the error. Escape or the toggle goes back to the text; a text that has not changed is not sent
+  again; an error is a message in the preview (`role="alert"`) and the toggle tries again. Without `preview_url` and
+  `preview_token` the tool is left out (the kit has no server).
+- The preview has the look of the text of the pages (the same as the editing area of the rich text, plus `code`, `pre`, `hr`).
+- **Events**: the textarea is the real one, it emits `input` and `change` by itself; the tracking of the changes, the validation
+  and the counters see it as a field. The inputs of the link dialog have a `form` attribute that names nothing.
+
 ## Cron expression
 
 `@LleCruditUi/form/_cron.html.twig` (the field `CronField` of the crudit-v2 mockup, with the controller `cron`, `fetch:
@@ -374,7 +412,7 @@ server, add it to the form:
 `__preview`, `__file-icon`, `__name`, `__label`, `__size`, `__note`, `__action-label`), `crudit-ui-translatable` (`__state`,
 `__state--invalid`, `__panel`), `crudit-ui-cron` (`--invalid`, `__frequency`, `__details`, `__part`, `__hint`, `__days`,
 `__day`, `__day-input`, `__day-label`, `__summary`, `__code`, `__custom`), `crudit-ui-rich-text` (`--invalid`, `__toolbar`,
-`__group`, `__separator`, `__menu`, `__menu-btn`, `__panel`, `__menu-item`, `__palette`, `__colour`, `__current-colour`, `__custom`, `__area`).
+`__group`, `__separator`, `__menu`, `__menu-btn`, `__panel`, `__menu-item`, `__palette`, `__colour`, `__current-colour`, `__custom`, `__area`, and for the Markdown editor `--markdown`, `__source--away`, `__preview`, `__preview-message`).
 They can be used without the theme, in a form written by hand.
 
 The help opened by a button next to a label is the component [Toggletip](components.md#llecrudituitoggletip).

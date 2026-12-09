@@ -1,5 +1,112 @@
 @use '../tools/a11y' as *;
 
+// The look of the text of the pages: paragraphs, headings from h2, lists, quote, code, links. The editing area and the
+// preview of the Markdown editor have it.
+@mixin content {
+    > :first-child {
+        margin-block-start: 0;
+    }
+
+    > :last-child {
+        margin-block-end: 0;
+    }
+
+    p,
+    ul,
+    ol,
+    blockquote {
+        margin: 0 0 var(--space-2);
+    }
+
+    h2,
+    h3,
+    h4 {
+        margin: var(--space-4) 0 var(--space-2);
+        font-weight: var(--font-weight-semibold);
+        line-height: var(--line-height-heading);
+    }
+
+    h2 {
+        font-size: var(--font-size-xl);
+    }
+
+    h3 {
+        font-size: var(--font-size-lg);
+    }
+
+    h4 {
+        font-size: var(--font-size-md);
+    }
+
+    ul,
+    ol {
+        padding-inline-start: var(--space-5);
+    }
+
+    ul {
+        list-style: disc;
+    }
+
+    ol {
+        list-style: decimal;
+    }
+
+    li > ul,
+    li > ol {
+        margin-block: 0;
+    }
+
+    // A browser writes <b> and <i> in the area: the same look as strong and em (cleaned when saved)
+    b {
+        font-weight: var(--font-weight-semibold);
+    }
+
+    blockquote {
+        padding-inline-start: var(--space-3);
+        border-inline-start: 3px solid var(--c-border-strong);
+        color: var(--c-text-muted);
+    }
+
+    a {
+        color: var(--c-link);
+        text-decoration: underline;
+    }
+
+    code {
+        padding-inline: var(--space-1);
+        border-radius: var(--radius-sm);
+        background-color: var(--c-surface-sunken);
+        font-family: var(--font-mono);
+        font-size: 0.9em;
+    }
+
+    pre {
+        margin: 0 0 var(--space-2);
+        padding: var(--space-3);
+        border-radius: var(--radius-md);
+        background-color: var(--c-surface-sunken);
+        overflow-x: auto;
+
+        code {
+            padding: 0;
+            background: none;
+        }
+    }
+
+    hr {
+        margin-block: var(--space-3);
+        border: 0;
+        border-block-start: 1px solid var(--c-border);
+    }
+
+    h5,
+    h6 {
+        margin: var(--space-3) 0 var(--space-2);
+        font-size: var(--font-size-md);
+        font-weight: var(--font-weight-semibold);
+    }
+}
+
 // Rich text editor (templates/form/_rich_text.html.twig, controller rich-text): a frame with the toolbar above the
 // editing area; the <textarea> of the field is hidden by the controller (without JavaScript it is the only thing shown).
 // The frame draws the border and the focus of the area (the toolbar buttons have their own ring). Invalid
@@ -278,73 +385,67 @@
             cursor: not-allowed;
         }
 
-        > :first-child {
-            margin-block-start: 0;
+        @include content;
+    }
+
+    // The Markdown editor: the textarea in place of the editing area, and the preview over it
+    &--markdown > textarea.crudit-ui-input:not(.crudit-ui-rich-text__source--away) {
+        display: block;
+        inline-size: 100%;
+        min-block-size: calc(var(--crudit-ui-rich-text-rows, 8) * 1.5em + 2 * var(--space-3));
+        padding: var(--space-3);
+        border: 0;
+        border-radius: 0 0 calc(var(--radius-md) - 1px) calc(var(--radius-md) - 1px);
+        font-family: var(--font-mono);
+        font-size: var(--font-size-sm);
+        resize: vertical;
+
+        &:focus-visible {
+            outline: 0;
+            box-shadow: none;
+        }
+    }
+
+    &--markdown:has(> textarea:focus-visible) {
+        border-color: var(--c-focus);
+        @include focus-ring(0);
+    }
+
+    // The textarea while the preview is shown: still in the page and in the form, out of sight
+    &__source--away {
+        @include sr-only;
+    }
+
+    &__preview {
+        min-block-size: calc(var(--crudit-ui-rich-text-rows, 8) * 1.5em + 2 * var(--space-3));
+        max-block-size: 60vh;
+        padding: var(--space-3);
+        overflow-y: auto;
+        line-height: var(--line-height-base);
+        overflow-wrap: anywhere;
+
+        &[hidden] {
+            display: none;
         }
 
-        > :last-child {
-            margin-block-end: 0;
+        &:focus-visible {
+            outline: 0;
         }
 
-        p,
-        ul,
-        ol,
-        blockquote {
-            margin: 0 0 var(--space-2);
-        }
+        @include content;
+    }
 
-        h2,
-        h3,
-        h4 {
-            margin: var(--space-4) 0 var(--space-2);
-            font-weight: var(--font-weight-semibold);
-            line-height: var(--line-height-heading);
-        }
+    &:has(&__preview:focus-visible) {
+        border-color: var(--c-focus);
+        @include focus-ring(0);
+    }
 
-        h2 {
-            font-size: var(--font-size-xl);
-        }
+    &__preview-message {
+        margin: 0;
+        color: var(--c-text-muted);
 
-        h3 {
-            font-size: var(--font-size-lg);
-        }
-
-        h4 {
-            font-size: var(--font-size-md);
-        }
-
-        ul,
-        ol {
-            padding-inline-start: var(--space-5);
-        }
-
-        ul {
-            list-style: disc;
-        }
-
-        ol {
-            list-style: decimal;
-        }
-
-        li > ul,
-        li > ol {
-            margin-block: 0;
-        }
-
-        // A browser writes <b> and <i> in the area: the same look as strong and em (cleaned when saved)
-        b {
-            font-weight: var(--font-weight-semibold);
-        }
-
-        blockquote {
-            padding-inline-start: var(--space-3);
-            border-inline-start: 3px solid var(--c-border-strong);
-            color: var(--c-text-muted);
-        }
-
-        a {
-            color: var(--c-link);
-            text-decoration: underline;
+        &--error {
+            color: var(--c-danger-text);
         }
     }
 }

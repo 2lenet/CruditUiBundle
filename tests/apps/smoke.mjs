@@ -2524,7 +2524,7 @@ try {
         // with Webpack in production. What tells it is what the script holds (a class of the editor that no other file has).
         rich.on('response', async (response) => {
             try {
-                if (response.request().resourceType() === 'script' && (await response.text()).includes('crudit-ui-rich-text__menu')) {
+                if (response.request().resourceType() === 'script' && (await response.text()).includes('styleWithCSS')) {
                     downloads.push(response.url());
                 }
             } catch {
@@ -2722,6 +2722,59 @@ try {
         await rich.setViewport({width: 360, height: 800});
         assert.equal(await rich.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, 'rich text: the page scrolls sideways on a phone');
         await rich.close();
+    }
+
+    // Markdown editor (3.2.e): the textarea is the field and shows the Markdown; the tools write the syntax through the undo
+    // stack. The kit has no server, so no preview tool (the preview is tested with CruditBundle, which has the route).
+    {
+        const md = await browser.newPage();
+        await md.setViewport({width: 1280, height: 900});
+        const downloads = [];
+        md.on('response', async (response) => {
+            try {
+                if (response.request().resourceType() === 'script' && (await response.text()).includes('crudit-ui-rich-text__preview-message')) {
+                    downloads.push(response.url());
+                }
+            } catch {
+                // A response without a body (redirect, cache)
+            }
+        });
+        await md.goto(new URL('vide', url).href, {waitUntil: 'networkidle0'});
+        assert.equal(downloads.length, 0, 'markdown: a page without an editor downloads its controller');
+        await md.goto(new URL('crudit-ui/kit', url).href, {waitUntil: 'networkidle0'});
+        const id = 'kit-form-markdown-empty';
+        await md.waitForSelector(`#${id}`, {timeout: 5000});
+        await md.waitForFunction((id) => !document.getElementById(id).parentElement.querySelector('[role="toolbar"]').hidden, {timeout: 5000}, id);
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        assert.equal(downloads.length, 1, 'markdown: the page that uses an editor downloads its controller once');
+        const value = () => md.$eval(`#${id}`, (e) => e.value);
+        const tool = (name) => md.$eval(`#${id}`, (e, name) => e.parentElement.querySelector(`[data-tool="${name}"]`).click(), name);
+        const pressed = (name) => md.$eval(`#${id}`, (e, name) => e.parentElement.querySelector(`[data-tool="${name}"]`).getAttribute('aria-pressed'), name);
+        assert.deepEqual(await md.$eval(`#${id}`, (e) => [e.hidden, e.parentElement.querySelector('[role="toolbar"]').getAttribute('aria-label'), e.parentElement.querySelector('[data-tool="preview"]') === null, [...e.parentElement.querySelectorAll('[data-tool]')].map((t) => t.tabIndex).join()]),
+            [false, 'Formatting: Comment', true, [0, ...Array(11).fill(-1)].join()], 'markdown: the textarea stays visible, the toolbar is named by the label, one stop of the Tab key, no preview tool without a server');
+        await md.click(`label[for="${id}"]`);
+        await md.keyboard.type('Hello');
+        await md.keyboard.press('Control+a');
+        await md.keyboard.press('Control+b');
+        assert.equal(await value(), '**Hello**', 'markdown: bold');
+        assert.equal(await pressed('bold'), 'true', 'markdown: bold is pressed at the caret');
+        await tool('undo');
+        assert.equal(await value(), 'Hello', 'markdown: undo');
+        await tool('bulleted-list');
+        assert.equal(await value(), '- Hello', 'markdown: bulleted list');
+        await md.keyboard.press('End');
+        await md.keyboard.press('Enter');
+        await md.keyboard.type('World');
+        assert.equal(await value(), '- Hello\n- World', 'markdown: Enter goes on with the list');
+        // Locked editors do nothing
+        assert.deepEqual(await md.evaluate(() => ['kit-form-markdown-readonly', 'kit-form-markdown-disabled'].map((id) => {
+            const field = document.getElementById(id);
+            field.parentElement.querySelector('[data-tool="bold"]').click();
+            return [field.value, field.parentElement.querySelector('[role="toolbar"]').hasAttribute('data-locked')].join();
+        })), ['Written by **the customer service**.,true', 'Archived text.,true'], 'markdown: read-only and disabled editors keep their text');
+        await md.setViewport({width: 360, height: 800});
+        assert.equal(await md.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, 'markdown: the page scrolls sideways on a phone');
+        await md.close();
     }
 
     assert.deepEqual(errors, [], 'errors while loading the page');

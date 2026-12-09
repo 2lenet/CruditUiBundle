@@ -141,6 +141,8 @@ are not mirrored: the RTL column says which icons are.
 | <img src="images/icons/solid-list-ol.svg" width="16" height="16" alt=""> | `numbered-list` | `fa7-solid:list-ol` | yes | mockup |
 | <img src="images/icons/solid-quote-right.svg" width="16" height="16" alt=""> | `quote` | `fa7-solid:quote-right` | | mockup |
 | <img src="images/icons/solid-rotate-right.svg" width="16" height="16" alt=""> | `redo` | `fa7-solid:rotate-right` | yes | mockup |
+| <img src="images/icons/solid-code.svg" width="16" height="16" alt=""> | `code` | `fa7-solid:code` | no | mockup |
+| <img src="images/icons/solid-eye.svg" width="16" height="16" alt=""> | `preview` | `fa7-solid:eye` | no | mockup |
 | <img src="images/icons/solid-indent.svg" width="16" height="16" alt=""> | `indent` | `fa7-solid:indent` | yes | mockup |
 | <img src="images/icons/solid-outdent.svg" width="16" height="16" alt=""> | `outdent` | `fa7-solid:outdent` | yes | mockup |
 | <img src="images/icons/solid-underline.svg" width="16" height="16" alt=""> | `underline` | `fa7-solid:underline` | no | mockup |

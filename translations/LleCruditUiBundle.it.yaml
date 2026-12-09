@@ -199,6 +199,18 @@ crudit_ui:
             apply: "Applica"
             remove: "Rimuovi collegamento"
             invalid: "Inserisci un indirizzo valido: https://…, un indirizzo e-mail o tel:…"
+    markdown:
+        hint: "Barra degli strumenti Markdown: Alt+F10"
+        preview: "Anteprima del testo"
+        empty: "Niente da visualizzare: il testo è vuoto."
+        loading: "Caricamento dell'anteprima…"
+        error: "Impossibile caricare l'anteprima. Riprova."
+        ready: "Anteprima mostrata. Esc torna alla scrittura."
+        tool:
+            code: "Codice"
+            preview: "Anteprima"
+        link:
+            remove: "Rimuovi il link (mantieni il testo)"
     form:
         date:
             day: "Giorno"

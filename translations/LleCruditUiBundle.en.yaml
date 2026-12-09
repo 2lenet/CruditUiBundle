@@ -199,6 +199,18 @@ crudit_ui:
             apply: "Apply"
             remove: "Remove link"
             invalid: "Enter a valid address: https://…, an e-mail address or tel:…"
+    markdown:
+        hint: "Markdown toolbar: Alt+F10"
+        preview: "Preview of the text"
+        empty: "Nothing to preview: the text is empty."
+        loading: "Loading the preview…"
+        error: "The preview could not be loaded. Try again."
+        ready: "Preview shown. Escape goes back to writing."
+        tool:
+            code: "Code"
+            preview: "Preview"
+        link:
+            remove: "Remove the link (keep the text)"
     form:
         date:
             day: "Day"

@@ -76,6 +76,8 @@ final class IconCatalogue
         'numbered-list' => 'list-ol',
         'quote' => 'quote-right',
         'redo' => 'rotate-right',
+        'code' => 'code',
+        'preview' => 'eye',
         'indent' => 'indent',
         'outdent' => 'outdent',
         'underline' => 'underline',
