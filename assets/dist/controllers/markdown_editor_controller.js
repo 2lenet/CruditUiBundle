@@ -59,6 +59,8 @@ export default class extends Controller {
         if (!this.field.hasAttribute('dir')) {
             this.field.setAttribute('dir', 'auto');
         }
+        // The height of the textarea (its rows), 8 lines when it has none: the preview has the same
+        this.element.style.setProperty('--crudit-ui-rich-text-rows', this.field.hasAttribute('rows') ? Number(this.field.getAttribute('rows')) || 8 : 8);
         this.field.addEventListener('keydown', this.keydown);
         this.field.addEventListener('input', this.refresh);
         this.field.addEventListener('click', this.refresh);
@@ -83,7 +85,11 @@ export default class extends Controller {
         this.form = this.field.form;
         this.onReset = () => setTimeout(() => {
             this.cache = null;
-            this.refresh();
+            if (this.previewing) {
+                this.startPreview();
+            } else {
+                this.refresh();
+            }
         }, 0);
         this.form?.addEventListener('reset', this.onReset);
         this.onBeforeCache = () => this.release();
@@ -108,6 +114,16 @@ export default class extends Controller {
         if (!this.field) {
             return;
         }
+        // A snapshot of Turbo must not keep the preview (pressed button, textarea out of sight) nor the dialog open
+        if (this.previewing) {
+            this.controller?.abort();
+            this.previewTarget.removeAttribute('aria-busy');
+            this.setPreviewing(false);
+        }
+        if (this.hasDialogTarget && this.dialogTarget.open) {
+            this.dialogTarget.close();
+        }
+        this.element.style.removeProperty('--crudit-ui-rich-text-rows');
         this.field.removeEventListener('keydown', this.keydown);
         this.field.removeEventListener('input', this.refresh);
         this.field.removeEventListener('click', this.refresh);
@@ -183,7 +199,10 @@ export default class extends Controller {
             if (text.slice(0, start).endsWith(`${fence}\n`) && text.slice(end).startsWith(`\n${fence}`)) {
                 this.edit(start - 4, end + 4, selected, start - 4, end - 4);
             } else {
-                this.edit(start, end, `${fence}\n${selected}\n${fence}`, start + 4, end + 4);
+                // The fences are on lines of their own
+                const lead = start === 0 || text[start - 1] === '\n' ? '' : '\n';
+                const trail = end === text.length || text[end] === '\n' ? '' : '\n';
+                this.edit(start, end, `${lead}${fence}\n${selected}\n${fence}${trail}`, start + lead.length + 4, end + lead.length + 4);
             }
 
             return;
@@ -259,9 +278,12 @@ export default class extends Controller {
         const text = this.field.value;
         const first = text.lastIndexOf('\n', offset - 1) + 1;
         const last = text.indexOf('\n', offset);
-        const line = text.slice(first, last === -1 ? text.length : last);
+        const whole = text.slice(first, last === -1 ? text.length : last);
+        // The mark of a list item or of a quote is not a marker of format: `* one and *two*` is a bullet, then one word in italic
+        const skip = (whole.match(/^\s*(?:>\s?)*(?:(?:[-*+]|\d+[.)])\s+)?/) ?? [''])[0].length;
+        const line = whole.slice(skip);
         for (const match of line.matchAll(INLINE[kind].pattern)) {
-            const from = first + match.index;
+            const from = first + skip + match.index;
             const to = from + match[0].length;
             if (offset >= from && offset <= to) {
                 return [from, to];
@@ -289,7 +311,7 @@ export default class extends Controller {
         const filled = lines.filter((line) => line.trim() !== '');
         const on = filled.length > 0 && filled.every((line) => pattern.test(line));
         const others = kind === 'quote' ? [] : [BULLET, NUMBER].filter((other) => other !== pattern);
-        let number = 0;
+        const counters = {};
         const next = lines.map((line) => {
             if (on) {
                 return line.replace(pattern, '$1');
@@ -297,7 +319,6 @@ export default class extends Controller {
             if (line.trim() === '' && lines.length > 1) {
                 return line;
             }
-            number++;
             let body = line;
             others.forEach((other) => {
                 body = body.replace(other, '$1');
@@ -306,7 +327,10 @@ export default class extends Controller {
                 body = body.replace(pattern, '$1');
             }
             const lead = kind === 'quote' ? '' : body.match(/^\s*/)[0];
-            const prefix = { quote: '> ', 'bulleted-list': '- ', 'numbered-list': `${number}. ` }[kind];
+            // The numbers count by level of indentation: a deeper item starts again at 1, a return to the level goes on
+            Object.keys(counters).filter((level) => Number(level) > lead.length).forEach((level) => delete counters[level]);
+            counters[lead.length] = (counters[lead.length] ?? 0) + 1;
+            const prefix = { quote: '> ', 'bulleted-list': '- ', 'numbered-list': `${counters[lead.length]}. ` }[kind];
 
             return kind === 'quote' ? prefix + body : lead + prefix + body.slice(lead.length);
         });
@@ -389,6 +413,10 @@ export default class extends Controller {
         const lineStart = value.lastIndexOf('\n', start - 1) + 1;
         const lineEnd = value.indexOf('\n', start);
         if (start !== end || (lineEnd !== -1 && lineEnd !== start)) {
+            return;
+        }
+        // Inside a fenced block of code Enter is only a line break
+        if (value.slice(0, lineStart).split('\n').filter((row) => /^\s*(```|~~~)/.test(row)).length % 2 === 1) {
             return;
         }
         const line = value.slice(lineStart, start);
@@ -616,7 +644,7 @@ export default class extends Controller {
             const from = first + match.index;
             const to = from + match[0].length;
             if (start >= from && end <= to) {
-                return [from, to, match[1].replace(/\\([[\]])/g, '$1'), match[2]];
+                return [from, to, match[1].replace(/\\([[\]\\])/g, '$1'), match[2]];
             }
         }
 

@@ -2766,6 +2766,38 @@ try {
         await md.keyboard.press('Enter');
         await md.keyboard.type('World');
         assert.equal(await value(), '- Hello\n- World', 'markdown: Enter goes on with the list');
+        // rows gives the height: 4 lines are lower than the 8 of the default
+        assert.equal(await md.evaluate(() => document.getElementById('kit-form-markdown-empty').getBoundingClientRect().height < document.getElementById('kit-form-markdown').getBoundingClientRect().height), true, 'markdown: rows gives the height');
+        // A bullet is not an italic marker: `* one and *two*` is one word in italic
+        await md.click(`#${id}`);
+        await md.keyboard.press('Control+a');
+        await md.keyboard.type('* one and *two*');
+        await md.keyboard.press('Home');
+        for (let i = 0; i < 4; i++) {
+            await md.keyboard.press('ArrowRight');
+        }
+        assert.equal(await pressed('italic'), 'false', 'markdown: the caret in "one" is not in italic');
+        await md.keyboard.press('End');
+        await md.keyboard.press('ArrowLeft');
+        await md.keyboard.press('ArrowLeft');
+        assert.equal(await pressed('italic'), 'true', 'markdown: the caret in "two" is in italic');
+        // Numbers count by level of indentation
+        await md.keyboard.press('Control+a');
+        await md.keyboard.type('a\n    b\n    c\nd');
+        await md.keyboard.press('Control+a');
+        await tool('numbered-list');
+        assert.equal(await value(), '1. a\n    1. b\n    2. c\n2. d', 'markdown: numbers by level');
+        // Enter in a fenced block of code is a line break
+        await md.keyboard.press('Control+a');
+        await md.keyboard.type('```\n- foo');
+        await md.keyboard.press('Enter');
+        assert.equal(await value(), '```\n- foo\n', 'markdown: Enter in a block of code continues nothing');
+        // A block of code in the middle of a line has its fences on lines of their own
+        await md.keyboard.press('Control+a');
+        await md.keyboard.type('before one\ntwo after');
+        await md.evaluate((id) => { const field = document.getElementById(id); field.setSelectionRange(7, 14); }, id);
+        await tool('code');
+        assert.equal(await value(), 'before \n```\none\ntwo\n```\n after', 'markdown: fences on lines of their own');
         // Locked editors do nothing
         assert.deepEqual(await md.evaluate(() => ['kit-form-markdown-readonly', 'kit-form-markdown-disabled'].map((id) => {
             const field = document.getElementById(id);

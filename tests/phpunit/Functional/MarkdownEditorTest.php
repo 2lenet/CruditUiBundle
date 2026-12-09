@@ -39,17 +39,19 @@ class MarkdownEditorTest extends TestCase
     public function testTheToolbarIsNamedByTheFieldAndControlsTheTextarea(): void
     {
         $toolbar = $this->markdown()->querySelector('[role="toolbar"]');
+        self::assertNotNull($toolbar);
 
-        self::assertSame('Formatting: Notes', $toolbar?->getAttribute('aria-label'));
+        self::assertSame('Formatting: Notes', $toolbar->getAttribute('aria-label'));
         self::assertSame('notes', $toolbar->getAttribute('aria-controls'));
     }
 
     public function testTheDefaultToolsWithThePreviewLast(): void
     {
         $toolbar = $this->markdown()->querySelector('[role="toolbar"]');
+        self::assertNotNull($toolbar);
 
         $tools = [];
-        foreach ($toolbar?->querySelectorAll('[data-tool]') ?? [] as $button) {
+        foreach ($toolbar->querySelectorAll('[data-tool]') as $button) {
             $tools[] = $button->getAttribute('data-tool');
         }
         self::assertSame(['undo', 'redo', 'style', 'bold', 'italic', 'link', 'quote', 'code', 'bulleted-list', 'numbered-list', 'outdent', 'indent', 'preview'], $tools);
@@ -75,12 +77,13 @@ class MarkdownEditorTest extends TestCase
     public function testTheTogglesHaveAPressedStateAndTheActionsDoNot(): void
     {
         $toolbar = $this->markdown()->querySelector('[role="toolbar"]');
+        self::assertNotNull($toolbar);
 
         foreach (['bold', 'italic', 'quote', 'code', 'bulleted-list', 'numbered-list', 'preview'] as $tool) {
-            self::assertSame('false', $toolbar?->querySelector('[data-tool="' . $tool . '"]')?->getAttribute('aria-pressed'), $tool);
+            self::assertSame('false', $toolbar->querySelector('[data-tool="' . $tool . '"]')?->getAttribute('aria-pressed'), $tool);
         }
         foreach (['undo', 'redo', 'link'] as $tool) {
-            self::assertFalse($toolbar?->querySelector('[data-tool="' . $tool . '"]')?->hasAttribute('aria-pressed'), $tool);
+            self::assertFalse($toolbar->querySelector('[data-tool="' . $tool . '"]')?->hasAttribute('aria-pressed'), $tool);
         }
         self::assertSame('Control+B Meta+B', $toolbar->querySelector('[data-tool="bold"]')?->getAttribute('aria-keyshortcuts'));
         self::assertSame('Code', $toolbar->querySelector('[data-tool="code"] .crudit-ui-visually-hidden')?->textContent);
