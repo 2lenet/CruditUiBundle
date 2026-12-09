@@ -59,6 +59,11 @@ test('the styles: the colours, the sizes and the alignments of the list, the res
     assert.equal(cleanHtml('<p><span style="color:#000001">a</span></p>'), '<p>a</p>');
 });
 
+test('a size or a colour written on the <b> itself (Chrome) is kept', () => {
+    assert.equal(cleanHtml('<p><b style="font-size: 1.25em;">a</b></p>'), `<p><strong><span style="font-size:${SIZES[2]}">a</span></strong></p>`);
+    assert.equal(cleanHtml('<p><i style="color: rgb(255, 0, 0);">a</i></p>'), '<p><em><span style="color:#ff0000">a</span></em></p>');
+});
+
 test('a paste drops the colours, the backgrounds and the sizes, not the alignment', () => {
     assert.equal(cleanHtml('<p style="text-align:right"><span style="color:#333;background-color:#fff;font-size:large">a</span></p>', {styles: false}), '<p style="text-align:right">a</p>');
 });
@@ -85,6 +90,14 @@ test('a table pasted: a row is a paragraph, the cells are separated by a bar, ev
     assert.equal(cleanHtml('<table><tr><td></td><td><p>A</p></td><td></td></tr></table>'), '<p> | A | </p>');
     // A row of empty cells (<p><br></p> in Word) gives nothing, and no line break comes out of a cell
     assert.equal(cleanHtml('<table><tr><td>1</td></tr><tr><td><p><br></p></td><td><p><br></p></td></tr><tr><td><p>A</p></td></tr></table>'), '<p>1</p><p>A</p>');
+});
+
+test('a line break in a cell is a space', () => {
+    assert.equal(cleanHtml('<table><tr><td>Rue X<br>Paris</td><td>1</td></tr></table>'), '<p>Rue X Paris | 1</p>');
+});
+
+test('an item in bold keeps it, unless it holds a sub-list', () => {
+    assert.equal(cleanHtml('<ul><li style="font-weight:700">x</li></ul>'), '<ul><li><strong>x</strong></li></ul>');
 });
 
 test('the structure: loose text in a paragraph, a list holds items, a block comes out of a paragraph', () => {

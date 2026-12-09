@@ -19,7 +19,7 @@ const NO_BACKGROUND = '#fffffe';
  *
  * Engine: document.execCommand, the only way that keeps the undo stack of the browser (Ctrl+Z, the menu, the keyboard
  * of the phone). Every change goes through it, pastes and drops included. The paragraphs are <p>
- * (defaultParagraphSeparator). After each change the HTML of the area is cleaned (utils/html.js: p, h2 to h4, strong,
+ * (defaultParagraphSeparator, set while the area has the focus). After each change the HTML of the area is cleaned (utils/html.js: p, h2 to h4, strong,
  * em, u, span, a, blockquote, ul, ol, li, br) and written in the textarea, which gets an `input` event: the tracking of the
  * changes (form-guard, form-actions), the validation and the counters see the editor as a field. The area itself
  * is not rewritten while the user types (the caret would go): only a paste, a reset of the form or a value changed by
@@ -57,10 +57,15 @@ export default class extends Controller {
         this.range = null;
         this.writing = false;
         this.dragging = false;
-        document.execCommand('defaultParagraphSeparator', false, 'p');
         document.execCommand('styleWithCSS', false, false);
 
         const area = this.areaTarget;
+        // The paragraphs are <p> while the area has the focus; the setting is the document's, the other editable areas of the
+        // page get the browser's back
+        this.onAreaFocus = () => document.execCommand('defaultParagraphSeparator', false, 'p');
+        this.onAreaBlur = () => document.execCommand('defaultParagraphSeparator', false, 'div');
+        area.addEventListener('focus', this.onAreaFocus);
+        area.addEventListener('blur', this.onAreaBlur);
         const id = this.field.id;
         area.id = `${id}_editor`;
         area.setAttribute('role', 'textbox');
@@ -133,6 +138,8 @@ export default class extends Controller {
         this.field?.removeEventListener('input', this.onFieldInput);
         this.form?.removeEventListener('reset', this.onReset);
         this.label?.removeEventListener('click', this.onLabel);
+        this.areaTarget.removeEventListener('focus', this.onAreaFocus);
+        this.areaTarget.removeEventListener('blur', this.onAreaBlur);
         this.observer?.disconnect();
         this.release();
     }

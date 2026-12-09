@@ -164,8 +164,14 @@ function copy(source, target, document) {
         if (DROPPED.has(tag)) {
             return;
         }
-        // A row with no text is nothing (the empty cells of Word hold <p><br></p>); no line break in a cell
-        if ((tag === 'tr' && node.textContent.trim() === '') || (inCell > 0 && tag === 'br')) {
+        // A row with no text is nothing (the empty cells of Word hold <p><br></p>)
+        if (tag === 'tr' && node.textContent.trim() === '') {
+            return;
+        }
+        // No line break in a cell, a space: "Rue X<br>Paris" must not become "Rue XParis"
+        if (inCell > 0 && tag === 'br') {
+            target.append(document.createTextNode(' '));
+
             return;
         }
         const style = node.getAttribute('style') ?? '';
@@ -251,16 +257,26 @@ function copy(source, target, document) {
         if (name === 'br') {
             return;
         }
-        // A paragraph or a heading in bold or in italic (<p style="font-weight:bold"> of a paste): its content is. Not the
-        // blocks that hold blocks (quote, item with a sub-list): flatten() would glue what is in the strong; a heading is
-        // in bold already
+        // A paragraph, a heading or an item in bold or in italic (<p style="font-weight:bold"> of a paste): its content is.
+        // Not the blocks that hold blocks (quote, item with a sub-list): flatten() would glue what is in the strong; a
+        // heading is in bold already
         let inner = element;
-        if (name === 'p' || name in { h2: 1, h3: 1, h4: 1 }) {
-            [bold && name === 'p' ? 'strong' : null, italic ? 'em' : null].filter(Boolean).forEach((wrapper) => {
+        if (name === 'p' || name in { h2: 1, h3: 1, h4: 1 } || (name === 'li' && !node.querySelector('ul, ol, p, div'))) {
+            [bold && name in { p: 1, li: 1 } ? 'strong' : null, italic ? 'em' : null].filter(Boolean).forEach((wrapper) => {
                 const wrapperElement = document.createElement(wrapper);
                 inner.append(wrapperElement);
                 inner = wrapperElement;
             });
+        }
+        // Chrome writes the colour or the size on the <b>, <i> or <u> itself when the selection is all of it: a span inside
+        if (keepStyles && ['strong', 'em', 'u'].includes(name)) {
+            const properties = styleOf(node);
+            if (properties.color || properties.background || properties.size) {
+                const span = document.createElement('span');
+                span.setAttribute('style', spanStyle(properties));
+                inner.append(span);
+                inner = span;
+            }
         }
         copy(node, inner, document);
     });
