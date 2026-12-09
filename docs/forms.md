@@ -258,7 +258,7 @@ area (8 lines by default).
   (bold, italic, underline, the alignments, quote, lists; one alignment is pressed); an action that cannot run says `aria-disabled` (undo and redo with nothing to
   undo; indent and outdent outside a list: they only move the items of a list, never a paragraph). A tool takes the focus back
   to the area. Each tool is an [IconButton](components.md) with a tooltip that says its shortcut: Ctrl+B, Ctrl+I, Ctrl+U, Ctrl+K
-  (link), Ctrl+Z, Ctrl+Shift+Z, Ctrl+[ and Ctrl+] (outdent and indent a list item; by the position of the key, so on an AZERTY keyboard the keys of "^" and "$").
+  (link), Ctrl+Z, Ctrl+Shift+Z, Ctrl+[ and Ctrl+] (outdent and indent a list item; by the position of the key, so on an AZERTY keyboard the keys of "^" and "$"; they are not announced in the tooltip nor in `aria-keyshortcuts`, which cannot name a key by its place).
 - **Menus** (`style`, `size`, `color`, `background`): a button of the toolbar (it keeps the one stop of the Tab key
   and the arrows of the toolbar) and a list under it, as the [Dropdown](components.md) (disclosure pattern, not an ARIA menu).
   The down arrow opens the list on the current choice, the arrows (and Home, End) go through it, Enter chooses and goes back to

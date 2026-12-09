@@ -234,7 +234,14 @@ export default class extends Controller {
 
     // ---- The area ---------------------------------------------------------------------------------------------
 
-    input() {
+    input(event) {
+        // Undo and redo give the browser's own mark-up back (font-size keywords, the "no colour" colours)
+        if (event?.inputType?.startsWith('history')) {
+            const offsets = this.offsets();
+            this.dropNoColor();
+            this.normalizeSizes();
+            this.restructure(offsets);
+        }
         this.sync();
         this.refresh();
     }

@@ -146,6 +146,8 @@ const isInline = (node) => node.nodeType === Node.TEXT_NODE || (node.nodeType ==
 // Whether the colours, backgrounds and sizes are kept: not for a paste, which would bring the white background and the
 // grey text of the page it comes from (the alignments and the underline are kept)
 let keepStyles = true;
+// Depth of the cells of a table being copied: a row is a paragraph, so what a cell holds is inline (Word puts a <p> in each)
+let inCell = 0;
 
 // Phase 1: copies the allowed elements, unwraps the others
 function copy(source, target, document) {
@@ -162,6 +164,10 @@ function copy(source, target, document) {
         if (DROPPED.has(tag)) {
             return;
         }
+        // A row with no text is nothing (the empty cells of Word hold <p><br></p>); no line break in a cell
+        if ((tag === 'tr' && node.textContent.trim() === '') || (inCell > 0 && tag === 'br')) {
+            return;
+        }
         const style = node.getAttribute('style') ?? '';
         const bold = /font-weight\s*:\s*(bold|bolder|[6-9]00)/i.test(style);
         const italic = /font-style\s*:\s*italic/i.test(style);
@@ -172,7 +178,8 @@ function copy(source, target, document) {
             name = notBold ? null : 'strong';
         } else if (tag === 'i' || tag === 'em') {
             name = 'em';
-        } else if (tag === 'div') {
+        } else if (tag === 'div' || tag === 'tr') {
+            // A row of a table is a paragraph (the blocks of its cells come out of it, in order)
             name = 'p';
         } else if (tag in HEADINGS) {
             name = HEADINGS[tag];
@@ -205,14 +212,31 @@ function copy(source, target, document) {
                 name = null;
             }
         }
+        if (inCell > 0 && name !== null && (['h2', 'h3', 'h4'].includes(name) || ['p', 'blockquote', 'ul', 'ol', 'li'].includes(name))) {
+            // A block in a cell: unwrapped, with a space after it when something follows
+            copy(node, target, document);
+            if (node.nextSibling) {
+                target.append(document.createTextNode(' '));
+            }
+
+            return;
+        }
+        if (tag === 'td' || tag === 'th') {
+            // The cells of a row are separated by a bar (an empty cell keeps its place)
+            if (node.previousElementSibling && ['td', 'th'].includes(node.previousElementSibling.tagName.toLowerCase())) {
+                target.append(document.createTextNode(' | '));
+            }
+            inCell++;
+            try {
+                copy(node, target, document);
+            } finally {
+                inCell--;
+            }
+
+            return;
+        }
         if (name === null) {
             copy(node, target, document);
-            // The cells of a table, unwrapped, would stick their texts together
-            if (tag === 'td' || tag === 'th') {
-                target.append(document.createTextNode(' '));
-            } else if (tag === 'tr') {
-                target.append(document.createElement('br'));
-            }
 
             return;
         }
@@ -227,10 +251,12 @@ function copy(source, target, document) {
         if (name === 'br') {
             return;
         }
-        // A block in bold or in italic (<p style="font-weight:bold"> of a paste): its content is
+        // A paragraph or a heading in bold or in italic (<p style="font-weight:bold"> of a paste): its content is. Not the
+        // blocks that hold blocks (quote, item with a sub-list): flatten() would glue what is in the strong; a heading is
+        // in bold already
         let inner = element;
-        if (STYLED_BLOCKS.has(name)) {
-            [bold ? 'strong' : null, italic ? 'em' : null].filter(Boolean).forEach((wrapper) => {
+        if (name === 'p' || name in { h2: 1, h3: 1, h4: 1 }) {
+            [bold && name === 'p' ? 'strong' : null, italic ? 'em' : null].filter(Boolean).forEach((wrapper) => {
                 const wrapperElement = document.createElement(wrapper);
                 inner.append(wrapperElement);
                 inner = wrapperElement;

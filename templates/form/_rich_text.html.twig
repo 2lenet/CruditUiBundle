@@ -24,8 +24,8 @@
 {%- set rt = '2lenet--crudit-ui-bundle--rich-text' -%}
 {%- set tools = tools|default(['undo', 'redo', '|', 'style', 'size', '|', 'bold', 'italic', 'underline', 'color', 'background', '|', 'align-left', 'align-center', 'align-right', 'align-justify', '|', 'link', 'quote', '|', 'bulleted-list', 'numbered-list', 'outdent', 'indent']) -%}
 {%- set icons = {undo: 'undo', redo: 'redo', bold: 'bold', italic: 'italic', underline: 'underline', 'align-left': 'align-left', 'align-center': 'align-center', 'align-right': 'align-right', 'align-justify': 'align-justify', link: 'link', quote: 'quote', 'bulleted-list': 'bulleted-list', 'numbered-list': 'numbered-list', outdent: 'outdent', indent: 'indent'} -%}
-{%- set shortcuts = {undo: 'Ctrl+Z', redo: 'Ctrl+Shift+Z', bold: 'Ctrl+B', italic: 'Ctrl+I', underline: 'Ctrl+U', link: 'Ctrl+K', outdent: 'Ctrl+[', indent: 'Ctrl+]'} -%}
-{%- set keys = {undo: 'Control+Z Meta+Z', redo: 'Control+Shift+Z Meta+Shift+Z', bold: 'Control+B Meta+B', italic: 'Control+I Meta+I', underline: 'Control+U Meta+U', link: 'Control+K Meta+K', outdent: 'Control+[ Meta+[', indent: 'Control+] Meta+]'} -%}
+{%- set shortcuts = {undo: 'Ctrl+Z', redo: 'Ctrl+Shift+Z', bold: 'Ctrl+B', italic: 'Ctrl+I', underline: 'Ctrl+U', link: 'Ctrl+K'} -%}
+{%- set keys = {undo: 'Control+Z Meta+Z', redo: 'Control+Shift+Z Meta+Shift+Z', bold: 'Control+B Meta+B', italic: 'Control+I Meta+I', underline: 'Control+U Meta+U', link: 'Control+K Meta+K'} -%}
 {%- set toggles = ['bold', 'italic', 'underline', 'align-left', 'align-center', 'align-right', 'align-justify', 'quote', 'bulleted-list', 'numbered-list'] -%}
 {#- The menus: the tools that open a list. items: value => name (translation key), or a palette (name => colour). -#}
 {%- set colors = colors|default({black: '#000000', gray: '#6b7280', red: '#dc2626', orange: '#ea580c', yellow: '#ca8a04', green: '#16a34a', blue: '#2563eb', purple: '#9333ea', white: '#ffffff'}) -%}
