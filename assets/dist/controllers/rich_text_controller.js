@@ -61,9 +61,12 @@ export default class extends Controller {
 
         const area = this.areaTarget;
         // The paragraphs are <p> while the area has the focus; the setting is the document's, the other editable areas of the
-        // page get the browser's back
-        this.onAreaFocus = () => document.execCommand('defaultParagraphSeparator', false, 'p');
-        this.onAreaBlur = () => document.execCommand('defaultParagraphSeparator', false, 'div');
+        // page get back the value it had at the focus
+        this.onAreaFocus = () => {
+            this.separator = document.queryCommandValue('defaultParagraphSeparator') || 'div';
+            document.execCommand('defaultParagraphSeparator', false, 'p');
+        };
+        this.onAreaBlur = () => document.execCommand('defaultParagraphSeparator', false, this.separator ?? 'div');
         area.addEventListener('focus', this.onAreaFocus);
         area.addEventListener('blur', this.onAreaBlur);
         const id = this.field.id;

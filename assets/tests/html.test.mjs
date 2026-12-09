@@ -64,6 +64,10 @@ test('a size or a colour written on the <b> itself (Chrome) is kept', () => {
     assert.equal(cleanHtml('<p><i style="color: rgb(255, 0, 0);">a</i></p>'), '<p><em><span style="color:#ff0000">a</span></em></p>');
 });
 
+test('a colour written on the <a> itself is kept, as a span in the link', () => {
+    assert.equal(cleanHtml('<p><a href="https://example.org" style="color: rgb(255, 0, 0);">a</a></p>'), '<p><a href="https://example.org"><span style="color:#ff0000">a</span></a></p>');
+});
+
 test('a paste drops the colours, the backgrounds and the sizes, not the alignment', () => {
     assert.equal(cleanHtml('<p style="text-align:right"><span style="color:#333;background-color:#fff;font-size:large">a</span></p>', {styles: false}), '<p style="text-align:right">a</p>');
 });

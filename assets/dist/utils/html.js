@@ -268,8 +268,8 @@ function copy(source, target, document) {
                 inner = wrapperElement;
             });
         }
-        // Chrome writes the colour or the size on the <b>, <i> or <u> itself when the selection is all of it: a span inside
-        if (keepStyles && ['strong', 'em', 'u'].includes(name)) {
+        // Chrome writes the colour or the size on the <b>, <i>, <u> or <a> itself when the selection is all of it: a span inside
+        if (keepStyles && ['strong', 'em', 'u', 'a'].includes(name)) {
             const properties = styleOf(node);
             if (properties.color || properties.background || properties.size) {
                 const span = document.createElement('span');
