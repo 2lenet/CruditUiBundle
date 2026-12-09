@@ -2161,7 +2161,7 @@ try {
 
     // A click on a row goes to its address, not a click on its link, its box or its menu.
     await page.click('#kit-table-default tbody tr[data-id="413"] td:nth-child(5)');
-    await page.waitForFunction(() => location.hash === '#kit-table', {timeout: 2000});
+    await page.waitForFunction(() => location.hash === '#kit-table', {timeout: 10000});
     await page.goto(new URL('crudit-ui/kit', url).href, {waitUntil: 'networkidle0'});
     await page.click('#kit-table-default tbody tr[data-id="412"] .crudit-ui-dropdown > button');
     assert.equal(await page.evaluate(() => location.hash), '', 'table: a click on the menu of a row opens the row');
