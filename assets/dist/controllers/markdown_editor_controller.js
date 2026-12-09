@@ -12,7 +12,8 @@ const BULLET = /^(\s*)[-*+]\s+/;
 const NUMBER = /^(\s*)\d+[.)]\s+/;
 const QUOTE = /^(\s*)>\s?/;
 const HEADING = /^(#{1,6})\s+/;
-// The levels of the menu: the field shows a # as an h4, ## as an h5 and ### as an h6 (under the h1 of the page)
+// The menu keeps the values of the rich text (h2 to h4: title, subtitle, small title, also the names of its entries and the class
+// --style-h2 to --style-h4), here written # to ###: the field shows a # as an h4, ## as an h5 and ### as an h6, under the h1 of the page
 const STYLES = { p: '', h2: '# ', h3: '## ', h4: '### ' };
 const LINK = /\[((?:\\.|[^\]\\])*)\]\(([^)\s]*)\)/g;
 

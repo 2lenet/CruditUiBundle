@@ -433,6 +433,27 @@
         }
 
         @include content;
+
+        // The server shows a # as an h4, ## as an h5 and ### as an h6 (under the h1 of the page): the three sizes of the style menu
+        h4,
+        h5,
+        h6 {
+            margin: var(--space-4) 0 var(--space-2);
+            font-weight: var(--font-weight-semibold);
+            line-height: var(--line-height-heading);
+        }
+
+        h4 {
+            font-size: var(--font-size-xl);
+        }
+
+        h5 {
+            font-size: var(--font-size-lg);
+        }
+
+        h6 {
+            font-size: var(--font-size-md);
+        }
     }
 
     &:has(&__preview:focus-visible) {
