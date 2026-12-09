@@ -321,7 +321,7 @@ JavaScript the toolbar and the preview have `hidden` and the textarea works as i
   block when several lines are selected) wrap the selection, or take the markers away when it is already wrapped; with nothing
   selected they put the two markers and the caret between them. *Quote*, *bulleted list* and *numbered list* add or take away a
   prefix on every line of the selection (a list becomes the other kind, a numbered list counts up). *Outdent* and *indent* move the items of a list by four spaces (nested lists; `aria-disabled` on other lines; Ctrl+[ and Ctrl+]). The *style* menu (normal,
-  title `##`, subtitle `###`, small title `####`, as in the rich text) sets the heading level of the lines. The toolbar shows the
+  title `#`, subtitle `##`, small title `###`: the levels of the text, which the field shows under the `h1` of the page as `h4` to `h6`) sets the heading level of the lines. The toolbar shows the
   state at the caret: `aria-pressed` on the tools, the style in its button.
 - **Enter in a list or a quote** goes on with the next item (the number counts up) and, on an empty item, ends the list.
 - **The toolbar** is the one of the rich text: `role="toolbar"` named "Formatting: *Title*", one stop of the Tab key, the arrows

@@ -12,7 +12,8 @@ const BULLET = /^(\s*)[-*+]\s+/;
 const NUMBER = /^(\s*)\d+[.)]\s+/;
 const QUOTE = /^(\s*)>\s?/;
 const HEADING = /^(#{1,6})\s+/;
-const STYLES = { p: '', h2: '## ', h3: '### ', h4: '#### ' };
+// The levels of the menu: the field shows a # as an h4, ## as an h5 and ### as an h6 (under the h1 of the page)
+const STYLES = { p: '', h2: '# ', h3: '## ', h4: '### ' };
 const LINK = /\[((?:\\.|[^\]\\])*)\]\(([^)\s]*)\)/g;
 
 /*
@@ -30,7 +31,7 @@ const LINK = /\[((?:\\.|[^\]\\])*)\]\(([^)\s]*)\)/g;
  *
  * Toolbar (role="toolbar"): as the one of the rich text: one stop of the Tab key, arrows (reversed in right-to-left),
  * Home and End, Escape back to the text; Alt+F10 goes from the text to the toolbar. Shortcuts: Ctrl+B, Ctrl+I, Ctrl+K (link).
- * The style is a menu (disclosure pattern): normal, title (##), subtitle (###), small title (####).
+ * The style is a menu (disclosure pattern): normal, title (#), subtitle (##), small title (###).
  *
  * Link: a dialog with the address and the text, [text](address). With the caret in a link of the text, the dialog edits
  * it and can take the address away.
@@ -488,7 +489,7 @@ export default class extends Controller {
             }
         });
         const level = (lines[0].match(HEADING)?.[1].length ?? 0);
-        const style = { 2: 'h2', 3: 'h3', 4: 'h4' }[level] ?? 'p';
+        const style = { 1: 'h2', 2: 'h3', 3: 'h4' }[level] ?? 'p';
         const names = this.menuItemTargets.find((item) => item.dataset.value === style);
         if (this.hasStyleCurrentTarget && names) {
             this.styleCurrentTarget.textContent = names.textContent.trim();
