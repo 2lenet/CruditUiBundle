@@ -2520,12 +2520,23 @@ try {
         const rich = await browser.newPage();
         await rich.setViewport({width: 1280, height: 900});
         const downloads = [];
-        rich.on('request', (request) => request.url().includes('rich_text_controller') && downloads.push(request.url()));
+        // The controller is a lazy chunk: its file is rich_text_controller.js with the importmap, a numbered and hashed chunk
+        // with Webpack in production. What tells it is what the script holds (a class of the editor that no other file has).
+        rich.on('response', async (response) => {
+            try {
+                if (response.request().resourceType() === 'script' && (await response.text()).includes('crudit-ui-rich-text__menu')) {
+                    downloads.push(response.url());
+                }
+            } catch {
+                // A response without a body (redirect, cache)
+            }
+        });
         await rich.goto(new URL('vide', url).href, {waitUntil: 'networkidle0'});
         assert.equal(downloads.length, 0, 'rich text: a page without an editor downloads its controller');
         await rich.goto(new URL('crudit-ui/kit', url).href, {waitUntil: 'networkidle0'});
         const id = 'kit-form-richtext-empty';
         await rich.waitForSelector(`#${id}_editor:not([hidden])`, {timeout: 5000});
+        await new Promise((resolve) => setTimeout(resolve, 300));
         assert.equal(downloads.length, 1, 'rich text: the page that uses an editor downloads its controller once');
 
         const value = () => rich.$eval(`#${id}`, (e) => e.value);

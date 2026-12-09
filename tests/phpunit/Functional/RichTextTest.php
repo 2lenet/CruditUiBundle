@@ -65,9 +65,10 @@ class RichTextTest extends TestCase
     public function testTheDefaultToolsAreButtonsInGroupsSeparatedByASeparator(): void
     {
         $toolbar = $this->richText()->querySelector('[role="toolbar"]');
+        self::assertNotNull($toolbar);
 
         $tools = [];
-        foreach ($toolbar?->querySelectorAll('[data-tool]') ?? [] as $button) {
+        foreach ($toolbar->querySelectorAll('[data-tool]') as $button) {
             $tools[] = $button->getAttribute('data-tool');
         }
         self::assertSame(['undo', 'redo', 'style', 'size', 'bold', 'italic', 'underline', 'color', 'background', 'align-left', 'align-center', 'align-right', 'align-justify', 'link', 'quote', 'bulleted-list', 'numbered-list', 'outdent', 'indent'], $tools);
@@ -95,7 +96,7 @@ class RichTextTest extends TestCase
         self::assertFalse($link?->hasAttribute('aria-pressed'));
 
         // The tooltip tells the shortcut; a tool without one tells its name.
-        $text = $this->richText()->body?->textContent ?? '';
+        $text = $this->richText()->body->textContent ?? '';
         self::assertStringContainsString('Bold (Ctrl+B)', $text);
         self::assertStringNotContainsString('Quote (', $text);
     }
@@ -137,7 +138,7 @@ class RichTextTest extends TestCase
         self::assertSame('Underline', $underline?->querySelector('.crudit-ui-visually-hidden')?->textContent);
         self::assertSame('false', $underline->getAttribute('aria-pressed'));
         self::assertSame('Control+U Meta+U', $underline->getAttribute('aria-keyshortcuts'));
-        self::assertStringContainsString('Underline (Ctrl+U)', $this->richText()->body?->textContent ?? '');
+        self::assertStringContainsString('Underline (Ctrl+U)', $this->richText()->body->textContent ?? '');
     }
 
     public function testSizeIsAListOfChoices(): void
@@ -161,8 +162,8 @@ class RichTextTest extends TestCase
             }
             self::assertSame($values, $items, $menu);
         }
-        self::assertSame('Very large', trim($html->querySelector('#description_size [data-value="x-large"]')?->textContent ?? ''));
-        self::assertSame('Giant', trim($html->querySelector('#description_size [data-value="xxx-large"]')?->textContent ?? ''));
+        self::assertSame('Very large', trim($html->querySelector('#description_size [data-value="x-large"]')->textContent ?? ''));
+        self::assertSame('Giant', trim($html->querySelector('#description_size [data-value="xxx-large"]')->textContent ?? ''));
     }
 
     public function testTheFourAlignmentsAreToggleButtons(): void
@@ -172,9 +173,10 @@ class RichTextTest extends TestCase
         self::assertNull($html->getElementById('description_align'));
         foreach (['align-left' => 'Align left', 'align-center' => 'Center', 'align-right' => 'Align right', 'align-justify' => 'Justify'] as $tool => $name) {
             $button = $html->querySelector(\sprintf('[data-tool="%s"]', $tool));
-            self::assertSame('false', $button?->getAttribute('aria-pressed'), $tool);
+            self::assertNotNull($button, $tool);
+            self::assertSame('false', $button->getAttribute('aria-pressed'), $tool);
             self::assertFalse($button->hasAttribute('aria-expanded'), $tool);
-            self::assertStringContainsString($name, $button->textContent, $tool);
+            self::assertStringContainsString($name, (string) $button->textContent, $tool);
         }
     }
 
@@ -194,12 +196,12 @@ class RichTextTest extends TestCase
             self::assertSame('false', $swatch->getAttribute('aria-pressed'));
             self::assertStringContainsString('--crudit-ui-swatch: ' . $hex, $swatch->getAttribute('style') ?? '');
             // "No colour" is a choice with an empty value
-            self::assertSame($none, trim($panel->querySelector('[data-value=""]')?->textContent ?? ''), $menu);
+            self::assertSame($none, trim($panel->querySelector('[data-value=""]')->textContent ?? ''), $menu);
             // The picker is not a field of the form
             $picker = $panel->querySelector('input[type="color"]');
-            self::assertSame('description_link_none', $picker?->getAttribute('form'), $menu);
+            self::assertSame('description_no_form', $picker?->getAttribute('form'), $menu);
             self::assertNull($picker->getAttribute('name'));
-            self::assertSame('Other colour…', trim($panel->querySelector('.crudit-ui-rich-text__custom span')?->textContent ?? ''));
+            self::assertSame('Other colour…', trim($panel->querySelector('.crudit-ui-rich-text__custom span')->textContent ?? ''));
         }
         // The colour in use is shown under the icon, hidden from assistive technologies
         self::assertSame('true', $html->querySelector('[data-tool="color"] [data-swatch="color"]')?->getAttribute('aria-hidden'));
@@ -234,7 +236,7 @@ class RichTextTest extends TestCase
         self::assertNotNull($dialog);
         foreach (['description_link_url', 'description_link_text'] as $id) {
             $input = $html->getElementById($id);
-            self::assertSame('description_link_none', $input?->getAttribute('form'), $id);
+            self::assertSame('description_no_form', $input?->getAttribute('form'), $id);
             self::assertNotNull($html->querySelector(\sprintf('label[for="%s"]', $id)), $id);
         }
         self::assertSame('Link address', $html->querySelector('label[for="description_link_url"]')?->textContent);
