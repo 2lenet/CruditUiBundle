@@ -935,6 +935,42 @@ try {
     await page.emulateMediaType(null);
     assert.deepEqual(printed, {closed: 0, chevrons: 0}, 'printed: a panel stays closed, or a chevron is printed');
 
+    // History: the most recent entry open, the others closed; a click and Enter open one, the focus stays on its
+    // button. The filter by author hides the other entries and announces how many are shown. Printed open.
+    const historyState = () => page.evaluate(() => ({
+        entries: [...document.querySelectorAll('#kit-history-timeline .crudit-ui-timeline__item')].map((item) => {
+            const toggle = item.querySelector('.crudit-ui-timeline__toggle');
+            const panel = document.getElementById(toggle.getAttribute('aria-controls'));
+
+            return [item.id, item.checkVisibility(), toggle.getAttribute('aria-expanded'), getComputedStyle(panel).display !== 'none'];
+        }),
+        status: document.querySelector('#kit-history-timeline [aria-live]')?.textContent ?? null,
+        focus: document.activeElement?.closest('.crudit-ui-timeline__item')?.id ?? null,
+    }));
+    assert.deepEqual((await historyState()).entries, [
+        ['kit-history-3', true, 'true', true],
+        ['kit-history-2', true, 'false', false],
+        ['kit-history-1', true, 'false', false],
+    ], 'history: the most recent entry open, the others closed');
+    await page.click('#kit-history-2 .crudit-ui-timeline__toggle');
+    await page.focus('#kit-history-1 .crudit-ui-timeline__toggle');
+    await page.keyboard.press('Enter');
+    let historyNow = await historyState();
+    assert.deepEqual([historyNow.entries.map((entry) => entry[2]), historyNow.focus], [['true', 'true', 'true'], 'kit-history-1'], `history: a click and Enter open an entry, the focus on its button (${JSON.stringify(historyNow)})`);
+    await page.selectOption('#kit-history-timeline-filter', 'Claire Martin');
+    historyNow = await historyState();
+    assert.deepEqual([historyNow.entries.map((entry) => entry[1]), historyNow.status], [[true, false, true], '2 entries shown.'], `history: the filter by author (${JSON.stringify(historyNow)})`);
+    await page.selectOption('#kit-history-timeline-filter', '');
+    assert.deepEqual((await historyState()).entries.map((entry) => entry[1]), [true, true, true], 'history: "All" shows every entry');
+    await page.click('#kit-history-2 .crudit-ui-timeline__toggle');
+    await page.emulateMediaType('print');
+    const historyPrinted = await page.evaluate(() => ({
+        closed: [...document.querySelectorAll('.crudit-ui-timeline__panel')].filter((panel) => getComputedStyle(panel).display === 'none').length,
+        chevrons: [...document.querySelectorAll('.crudit-ui-timeline__chevron')].filter((chevron) => getComputedStyle(chevron).display !== 'none').length,
+    }));
+    await page.emulateMediaType(null);
+    assert.deepEqual(historyPrinted, {closed: 0, chevrons: 0}, 'history: printed open, without chevron');
+
     // Tabs on the keyboard: Tab reaches the selected tab only, the arrows select at once and loop, Home and End.
     // The address follows the tab without a new entry in the history, and a reload opens the same tab.
     await page.evaluate(() => {

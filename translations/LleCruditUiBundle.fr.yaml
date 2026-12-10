@@ -57,6 +57,10 @@ crudit_ui:
             monthly: "Chaque mois, le %day% à %time%"
             no_day: "Choisissez au moins un jour."
             no_time: "Choisissez une heure."
+    diff:
+        field: "Champ"
+        before: "Avant"
+        after: "Après"
     export:
         format: "Format"
         cancel: "Annuler"
@@ -311,6 +315,12 @@ crudit_ui:
         light: Clair
         dark: Sombre
         system: Système
+    timeline:
+        all: "Tous"
+        changes: "%count% champ|%count% champs"
+        shown:
+            one: "%count% entrée affichée."
+            other: "%count% entrées affichées."
     palette:
         min_length: "Saisissez au moins %count% caractère.|Saisissez au moins %count% caractères."
         empty: "Aucun résultat pour « %query% »."

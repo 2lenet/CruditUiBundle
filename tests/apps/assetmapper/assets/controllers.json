@@ -117,6 +117,10 @@
                 "enabled": true,
                 "fetch": "eager"
             },
+            "timeline": {
+                "enabled": true,
+                "fetch": "lazy"
+            },
             "toasts": {
                 "enabled": true,
                 "fetch": "eager"

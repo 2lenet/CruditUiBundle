@@ -1,0 +1,32 @@
+{#
+ # Timeline: dated entries, the most recent first (the history of a record). Its entries are LleCruditUi:Timeline:Item.
+ # A filter by the value of the entries (their author) is shown when `filterValues` has two values or more: it hides
+ # the other entries and announces how many are shown.
+ #
+ # Props: label (name of the list, read by screen readers), filterLabel (label of the filter, null: no filter),
+ # filterValues (the values of the filter, in their order), id (base of the ids, random otherwise).
+ # Block: content (the entries). Controller: timeline. Contract: docs/components.md.
+ #}
+{% props label, filterLabel = null, filterValues = [], id = null %}
+{%- set base = id ?? ('crudit-ui-timeline-' ~ random()) -%}
+{%- set domain = 'LleCruditUiBundle' -%}
+{%- set controller = '2lenet--crudit-ui-bundle--timeline' -%}
+{%- set defaults = {class: 'crudit-ui-timeline', 'data-controller': controller} -%}
+{%- if id is not null %}{% set defaults = defaults|merge({id: id}) %}{% endif -%}
+<div {{ attributes.defaults(defaults) }}>
+    {%- if filterLabel is not null and filterValues|length > 1 %}
+        <div class="crudit-ui-timeline__toolbar">
+            <label class="crudit-ui-timeline__filter-label" for="{{ base }}-filter">{{ filterLabel }}</label>
+            <select class="crudit-ui-select crudit-ui-timeline__filter" id="{{ base }}-filter" data-{{ controller }}-target="filter" data-action="{{ controller }}#filter">
+                <option value="">{{ 'crudit_ui.timeline.all'|trans({}, domain) }}</option>
+                {%- for value in filterValues %}
+                    <option value="{{ value }}">{{ value }}</option>
+                {%- endfor %}
+            </select>
+            <p class="crudit-ui-visually-hidden" aria-live="polite" data-{{ controller }}-target="status" data-one="{{ 'crudit_ui.timeline.shown.one'|trans({'%count%': '%count%'}, domain) }}" data-other="{{ 'crudit_ui.timeline.shown.other'|trans({'%count%': '%count%'}, domain) }}"></p>
+        </div>
+    {%- endif %}
+    <ol class="crudit-ui-timeline__list" aria-label="{{ label }}">
+        {%- block content %}{% endblock -%}
+    </ol>
+</div>
