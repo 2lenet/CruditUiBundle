@@ -249,6 +249,46 @@
             </div>
         {%- endfor %}
 
+        {#- Markdown editor: a toolbar around a textarea that holds Markdown (no server here: no preview tool); states: with a text, empty with a placeholder, in error, read-only, disabled -#}
+        {%- for md in [
+            {id: 'kit-form-markdown', label: 'Instructions', help: 'Written in Markdown. Alt+F10 goes to the toolbar.', value: '# Before the visit
+
+Call the **customer** the day before, then check the *access* to the [site plan](https://example.org/plan).
+
+- Badge at the desk
+- Spare parts
+
+> Never work alone on the roof.', required: true, tools: ['undo', 'redo', '|', 'style', '|', 'bold', 'italic', '|', 'link', 'quote', 'code', '|', 'bulleted-list', 'numbered-list']},
+            {id: 'kit-form-markdown-empty', label: 'Comment', placeholder: 'Write the comment here…', value: '', rows: 4},
+            {id: 'kit-form-markdown-invalid', label: 'Closing report', value: '', invalid: 'The closing report is required.', required: true, rows: 4},
+            {id: 'kit-form-markdown-readonly', label: 'History (read-only)', value: 'Written by **the customer service**.', readonly: true, rows: 3},
+            {id: 'kit-form-markdown-disabled', label: 'Archive (disabled)', value: 'Archived text.', disabled: true, rows: 3},
+        ] -%}
+            <div class="crudit-ui-field{{ md.invalid|default(false) ? ' crudit-ui-field--invalid' : '' }}">
+                <div class="crudit-ui-field__label-row">
+                    <label for="{{ md.id }}" class="crudit-ui-label">{{ md.label }}{% if md.required|default(false) %}<span class="crudit-ui-required" aria-hidden="true">&nbsp;*</span>{% endif %}</label>
+                </div>
+                {{ include('@LleCruditUi/form/_markdown.html.twig', {
+                    id: md.id,
+                    label: md.label,
+                    tools: md.tools|default(null),
+                    invalid: md.invalid|default(false) is not same as(false),
+                    input: '<textarea id="' ~ md.id ~ '" name="' ~ md.id ~ '" class="crudit-ui-input crudit-ui-textarea" rows="' ~ md.rows|default(8) ~ '"'
+                        ~ (md.placeholder|default(null) ? ' placeholder="' ~ md.placeholder|e('html_attr') ~ '"' : '')
+                        ~ (md.required|default(false) ? ' required' : '')
+                        ~ (md.readonly|default(false) ? ' readonly' : '')
+                        ~ (md.disabled|default(false) ? ' disabled' : '')
+                        ~ (md.invalid|default(false) ? ' aria-invalid="true"' : '')
+                        ~ ' aria-describedby="' ~ md.id ~ (md.invalid|default(false) ? '_error' : '_help') ~ '">' ~ md.value|e ~ '</textarea>',
+                }, with_context: false) }}
+                {%- if md.invalid|default(false) %}
+                    <p id="{{ md.id }}_error" class="crudit-ui-error">{{ ui_icon('error') }}<span>{{ md.invalid }}</span></p>
+                {%- else %}
+                    <div id="{{ md.id }}_help" class="crudit-ui-help">{{ md.help|default('') }}</div>
+                {%- endif %}
+            </div>
+        {%- endfor %}
+
         <div class="crudit-ui-field">
             <div class="crudit-ui-field__label-row">
                 <label for="kit-form-active" class="crudit-ui-label">Active</label>

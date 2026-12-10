@@ -53,6 +53,7 @@ final class Heroicons
         'numbered-list' => 'numbered-list',
         'quote' => null,
         'redo' => 'arrow-uturn-right',
+        'code' => 'code-bracket',
         'indent' => null,
         'outdent' => null,
         'align-left' => 'bars-3-bottom-left',

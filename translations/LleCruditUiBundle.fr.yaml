@@ -199,6 +199,18 @@ crudit_ui:
             apply: "Valider"
             remove: "Supprimer le lien"
             invalid: "Saisissez une adresse valide : https://…, un e-mail ou tel:…"
+    markdown:
+        hint: "Barre d'outils du Markdown : Alt+F10"
+        preview: "Aperçu du texte"
+        empty: "Rien à prévisualiser : le texte est vide."
+        loading: "Chargement de l'aperçu…"
+        error: "L'aperçu n'a pas pu être chargé. Réessayez."
+        ready: "Aperçu affiché. Échap pour revenir à l'écriture."
+        tool:
+            code: "Code"
+            preview: "Aperçu"
+        link:
+            remove: "Supprimer le lien (garder le texte)"
     form:
         date:
             day: "Jour"

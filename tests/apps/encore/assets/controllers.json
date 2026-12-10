@@ -85,6 +85,10 @@
                 "enabled": true,
                 "fetch": "eager"
             },
+            "markdown-editor": {
+                "enabled": true,
+                "fetch": "lazy"
+            },
             "rich-text": {
                 "enabled": true,
                 "fetch": "lazy"

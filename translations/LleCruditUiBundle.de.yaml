@@ -199,6 +199,18 @@ crudit_ui:
             apply: "Übernehmen"
             remove: "Link entfernen"
             invalid: "Geben Sie eine gültige Adresse ein: https://…, eine E-Mail-Adresse oder tel:…"
+    markdown:
+        hint: "Markdown-Werkzeugleiste: Alt+F10"
+        preview: "Vorschau des Textes"
+        empty: "Nichts zur Vorschau: Der Text ist leer."
+        loading: "Vorschau wird geladen…"
+        error: "Die Vorschau konnte nicht geladen werden. Versuchen Sie es erneut."
+        ready: "Vorschau angezeigt. Esc kehrt zum Schreiben zurück."
+        tool:
+            code: "Code"
+            preview: "Vorschau"
+        link:
+            remove: "Link entfernen (Text behalten)"
     form:
         date:
             day: "Tag"

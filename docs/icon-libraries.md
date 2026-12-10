@@ -111,6 +111,8 @@ is now `arrow-up-narrow-wide`): an alias may disappear from a later version of t
 | `numbered-list` | `list-ol` | `list-ol` | — | `numbered-list` |
 | `quote` | `quote` | `bxs-quote-alt-right` | `quote-outline` | — |
 | `redo` | `arrow-clockwise` | `redo` | `redo-outline` | `arrow-uturn-right` |
+| `code` | `code` | `code` | `code-outline` | `code-bracket` |
+| `preview` | `eye` | `show` | `eye-outline` | `eye` |
 | `indent` | `indent` | `right-indent` | `indent-outline` | — |
 | `outdent` | `unindent` | `left-indent` | `outdent-outline` | — |
 | `underline` | `type-underline` | `underline` | `letter-underline-outline` | `underline` |
@@ -208,6 +210,8 @@ is now `arrow-up-narrow-wide`): an alias may disappear from a later version of t
 | `numbered-list` | `numbered-list-left` | — | `list-ordered` | `format-list-numbered` |
 | `quote` | `quote` | `quote` | `quote` | `format-quote-close` |
 | `redo` | `redo` | `arrow-redo-outline` | `redo` | `redo` |
+| `code` | `code` | `code-outline` | `code` | `code-tags` |
+| `preview` | `eye` | `eye-outline` | `eye` | `eye` |
 | `indent` | — | — | `indent-increase` | `format-indent-increase` |
 | `outdent` | — | — | `indent-decrease` | `format-indent-decrease` |
 | `underline` | `underline` | — | `underline` | `format-underline` |
@@ -305,6 +309,8 @@ is now `arrow-up-narrow-wide`): an alias may disappear from a later version of t
 | `numbered-list` | `list-ordered-24` | `list-numbers` | `list-numbers` |
 | `quote` | `quote-24` | `quotes` | `quote` |
 | `redo` | `redo-24` | `arrow-u-up-right` | `arrow-forward-up` |
+| `code` | `code-24` | `code` | `code` |
+| `preview` | `eye-24` | `eye` | `eye` |
 | `indent` | — | `text-indent` | `indent-increase` |
 | `outdent` | — | `text-outdent` | `indent-decrease` |
 | `underline` | — | `text-underline` | `underline` |

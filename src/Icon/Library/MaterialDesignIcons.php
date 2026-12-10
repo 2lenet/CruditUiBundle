@@ -54,6 +54,7 @@ final class MaterialDesignIcons
         'numbered-list' => 'format-list-numbered',
         'quote' => 'format-quote-close',
         'redo' => 'redo',
+        'code' => 'code-tags',
         'indent' => 'format-indent-increase',
         'outdent' => 'format-indent-decrease',
         'underline' => 'format-underline',

@@ -1,0 +1,91 @@
+{#
+ # Markdown editor (CruditBundle: MarkdownType, controller markdown-editor): a toolbar and a preview around the <textarea>
+ # of a Markdown text, which stays the field of the form and shows the Markdown itself (what it sends is what is typed).
+ # From plain values, so that a page without a Symfony form can show one (the kit). It is the frame of the rich text
+ # (crudit-ui-rich-text) with a textarea in place of the editing area.
+ #
+ # input: the <textarea> (its name, its value, its help and error attached as for any input; rows give the height).
+ # id: its id. label: the name of the field, in the name of the toolbar. tools: the tools and their order, "|" is a
+ # separator (default below). style is a menu (normal, title = #, subtitle = ##, small title = ###). preview: the
+ # toggle that shows the text as the page will show it; it needs preview_url (the route that converts the Markdown,
+ # POST, `markdown` and `_token`) and preview_token (its CSRF token), without them the tool is left out. invalid, class
+ # (of the root). The state of the field (disabled, readonly, aria-invalid, aria-describedby) is read from the
+ # <textarea> by the controller, which follows its changes.
+ #
+ # Without JavaScript the toolbar and the preview have `hidden`: only the textarea is shown, and it works. Contract: docs/forms.md.
+ #}
+{%- set domain = 'LleCruditUiBundle' -%}
+{#- Not `id`: the components (Dialog, Tooltip) have their own variables, which their blocks see -#}
+{%- set field_id = id -%}
+{%- set md = '2lenet--crudit-ui-bundle--markdown-editor' -%}
+{%- set tools = tools|default(['undo', 'redo', '|', 'style', '|', 'bold', 'italic', '|', 'link', 'quote', 'code', '|', 'bulleted-list', 'numbered-list', 'outdent', 'indent', '|', 'preview']) -%}
+{%- if preview_url|default(null) is null or preview_token|default(null) is null -%}
+    {%- set tools = tools|filter(tool => tool != 'preview') -%}
+{%- endif -%}
+{%- set icons = {undo: 'undo', redo: 'redo', bold: 'bold', italic: 'italic', link: 'link', quote: 'quote', code: 'code', 'bulleted-list': 'bulleted-list', 'numbered-list': 'numbered-list', outdent: 'outdent', indent: 'indent', preview: 'preview'} -%}
+{%- set shortcuts = {undo: 'Ctrl+Z', redo: 'Ctrl+Shift+Z', bold: 'Ctrl+B', italic: 'Ctrl+I', link: 'Ctrl+K'} -%}
+{%- set keys = {undo: 'Control+Z Meta+Z', redo: 'Control+Shift+Z Meta+Shift+Z', bold: 'Control+B Meta+B', italic: 'Control+I Meta+I', link: 'Control+K Meta+K'} -%}
+{%- set toggles = ['bold', 'italic', 'quote', 'code', 'bulleted-list', 'numbered-list', 'preview'] -%}
+{%- set styles = {p: 'paragraph', h2: 'title', h3: 'subtitle', h4: 'small_title'} -%}
+<div class="{{ ('crudit-ui-rich-text crudit-ui-rich-text--markdown ' ~ (invalid|default(false) ? 'crudit-ui-rich-text--invalid ' : '') ~ class|default(''))|trim }}"
+    data-controller="{{ md }}"
+    {% if 'preview' in tools %}data-{{ md }}-preview-url-value="{{ preview_url }}" data-{{ md }}-token-value="{{ preview_token }}"{% endif %}
+>
+    <div class="crudit-ui-rich-text__toolbar" role="toolbar" aria-label="{{ 'crudit_ui.rich_text.toolbar'|trans({'%label%': label}, domain) }}" aria-controls="{{ field_id }}" data-{{ md }}-target="toolbar" data-action="keydown->{{ md }}#toolbarKeydown" hidden>
+        {#- The tools between two separators are a group that wraps as a whole -#}
+        <span class="crudit-ui-rich-text__group">
+        {%- for tool in tools -%}
+            {%- if tool == '|' -%}
+                </span><span class="crudit-ui-rich-text__separator" role="separator" aria-orientation="vertical"></span><span class="crudit-ui-rich-text__group">
+            {%- elseif tool == 'style' -%}
+                {%- set menu_label = 'crudit_ui.rich_text.style.label'|trans({}, domain) -%}
+                <span class="crudit-ui-rich-text__menu">
+                    <button type="button" class="crudit-ui-icon-btn crudit-ui-icon-btn--small crudit-ui-rich-text__menu-btn crudit-ui-rich-text__menu-btn--text" data-tool="style" aria-expanded="false" aria-controls="{{ field_id }}_style" data-action="click->{{ md }}#tool mousedown->{{ md }}#toolMouseDown focus->{{ md }}#toolFocus keydown->{{ md }}#menuButtonKeydown" data-{{ md }}-target="tool">
+                        <span class="crudit-ui-visually-hidden">{{ menu_label }}: </span>
+                        <span data-{{ md }}-target="styleCurrent">{{ 'crudit_ui.rich_text.style.paragraph'|trans({}, domain) }}</span>
+                        {{- ui_icon('dropdown', 'crudit-ui-dropdown__chevron') -}}
+                    </button>
+                    <div id="{{ field_id }}_style" class="crudit-ui-rich-text__panel crudit-ui-rich-text__panel--style" role="group" aria-label="{{ menu_label }}" data-{{ md }}-target="menu" data-action="keydown->{{ md }}#menuKeydown" hidden>
+                        {%- for value, key in styles -%}
+                            <button type="button" class="crudit-ui-rich-text__menu-item crudit-ui-rich-text__menu-item--style-{{ value }}" data-value="{{ value }}" aria-pressed="false" tabindex="-1" data-action="click->{{ md }}#choose mousedown->{{ md }}#toolMouseDown" data-{{ md }}-target="menuItem">
+                                {{ ('crudit_ui.rich_text.style.' ~ key)|trans({}, domain) }}
+                            </button>
+                        {%- endfor -%}
+                    </div>
+                </span>
+            {%- else -%}
+                {%- set name = (tool in ['code', 'preview'] ? 'crudit_ui.markdown.tool.' : 'crudit_ui.rich_text.tool.') ~ (tool|replace({'-': '_'})) -%}
+                {%- set name = name|trans({}, domain) -%}
+                {%- set tooltip = tool in shortcuts|keys ? 'crudit_ui.rich_text.shortcut'|trans({'%label%': name, '%shortcut%': shortcuts[tool]}, domain) : name -%}
+                <twig:LleCruditUi:Tooltip :text="tooltip">
+                    <twig:LleCruditUi:IconButton :icon="icons[tool]" :label="name" size="small" :data-tool="tool" :aria-pressed="tool in toggles ? 'false' : null" :aria-keyshortcuts="keys[tool] ?? null" data-action="click->{{ md }}#tool mousedown->{{ md }}#toolMouseDown focus->{{ md }}#toolFocus" data-2lenet--crudit-ui-bundle--markdown-editor-target="tool"/>
+                </twig:LleCruditUi:Tooltip>
+            {%- endif -%}
+        {%- endfor -%}
+        </span>
+    </div>
+    <span id="{{ field_id }}_hint" class="crudit-ui-visually-hidden">{{ 'crudit_ui.markdown.hint'|trans({}, domain) }}</span>
+    {{- input|raw -}}
+    {#- The text as the page will show it, from the server; read as a block of text when it comes (aria-live on the status) -#}
+    <div id="{{ field_id }}_preview" class="crudit-ui-rich-text__preview" role="region" aria-label="{{ 'crudit_ui.markdown.preview'|trans({}, domain) }}" tabindex="-1" data-{{ md }}-target="preview" data-action="keydown->{{ md }}#previewKeydown" data-messages="{{ {empty: 'crudit_ui.markdown.empty'|trans({}, domain), loading: 'crudit_ui.markdown.loading'|trans({}, domain), error: 'crudit_ui.markdown.error'|trans({}, domain), ready: 'crudit_ui.markdown.ready'|trans({}, domain)}|json_encode|e('html_attr') }}" hidden></div>
+    <p class="crudit-ui-visually-hidden" role="status" data-{{ md }}-target="status"></p>
+    <twig:LleCruditUi:Dialog id="{{ field_id }}_link" :title="'crudit_ui.rich_text.link.title'|trans({}, domain)" data-2lenet--crudit-ui-bundle--markdown-editor-target="dialog">
+        <twig:block name="content">
+            {#- The inputs have no form (form attribute to nothing): they are not sent, they are not changes of the form -#}
+            <div class="crudit-ui-field">
+                <label class="crudit-ui-label" for="{{ field_id }}_link_url">{{ 'crudit_ui.rich_text.link.url'|trans({}, domain) }}</label>
+                <input id="{{ field_id }}_link_url" type="text" form="{{ field_id }}_no_form" class="crudit-ui-input" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" autofocus aria-describedby="{{ field_id }}_link_error" data-{{ md }}-target="url" data-action="keydown->{{ md }}#linkKeydown input->{{ md }}#hideError">
+                <p id="{{ field_id }}_link_error" class="crudit-ui-error" role="alert" hidden data-{{ md }}-target="error">{{ ui_icon('error') }}<span>{{ 'crudit_ui.rich_text.link.invalid'|trans({}, domain) }}</span></p>
+            </div>
+            <div class="crudit-ui-field" data-{{ md }}-target="textRow">
+                <label class="crudit-ui-label" for="{{ field_id }}_link_text">{{ 'crudit_ui.rich_text.link.text'|trans({}, domain) }}</label>
+                <input id="{{ field_id }}_link_text" type="text" form="{{ field_id }}_no_form" class="crudit-ui-input" autocomplete="off" data-{{ md }}-target="text" data-action="keydown->{{ md }}#linkKeydown">
+            </div>
+        </twig:block>
+        <twig:block name="footer">
+            <twig:LleCruditUi:Button variant="danger" data-action="{{ md }}#removeLink" data-2lenet--crudit-ui-bundle--markdown-editor-target="remove" hidden>{{ 'crudit_ui.markdown.link.remove'|trans({}, domain) }}</twig:LleCruditUi:Button>
+            <twig:LleCruditUi:Button commandfor="{{ field_id }}_link" command="close">{{ 'crudit_ui.form.actions.cancel'|trans({}, domain) }}</twig:LleCruditUi:Button>
+            <twig:LleCruditUi:Button variant="primary" data-action="{{ md }}#applyLink">{{ 'crudit_ui.rich_text.link.apply'|trans({}, domain) }}</twig:LleCruditUi:Button>
+        </twig:block>
+    </twig:LleCruditUi:Dialog>
+</div>

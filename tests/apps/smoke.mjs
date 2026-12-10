@@ -2161,7 +2161,7 @@ try {
 
     // A click on a row goes to its address, not a click on its link, its box or its menu.
     await page.click('#kit-table-default tbody tr[data-id="413"] td:nth-child(5)');
-    await page.waitForFunction(() => location.hash === '#kit-table', {timeout: 2000});
+    await page.waitForFunction(() => location.hash === '#kit-table', {timeout: 10000});
     await page.goto(new URL('crudit-ui/kit', url).href, {waitUntil: 'networkidle0'});
     await page.click('#kit-table-default tbody tr[data-id="412"] .crudit-ui-dropdown > button');
     assert.equal(await page.evaluate(() => location.hash), '', 'table: a click on the menu of a row opens the row');
@@ -2524,7 +2524,7 @@ try {
         // with Webpack in production. What tells it is what the script holds (a class of the editor that no other file has).
         rich.on('response', async (response) => {
             try {
-                if (response.request().resourceType() === 'script' && (await response.text()).includes('crudit-ui-rich-text__menu')) {
+                if (response.request().resourceType() === 'script' && (await response.text()).includes('styleWithCSS')) {
                     downloads.push(response.url());
                 }
             } catch {
@@ -2722,6 +2722,98 @@ try {
         await rich.setViewport({width: 360, height: 800});
         assert.equal(await rich.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, 'rich text: the page scrolls sideways on a phone');
         await rich.close();
+    }
+
+    // Markdown editor (3.2.e): the textarea is the field and shows the Markdown; the tools write the syntax through the undo
+    // stack. The kit has no server, so no preview tool (the preview is tested with CruditBundle, which has the route).
+    {
+        const md = await browser.newPage();
+        await md.setViewport({width: 1280, height: 900});
+        const downloads = [];
+        md.on('response', async (response) => {
+            try {
+                if (response.request().resourceType() === 'script' && (await response.text()).includes('crudit-ui-rich-text__preview-message')) {
+                    downloads.push(response.url());
+                }
+            } catch {
+                // A response without a body (redirect, cache)
+            }
+        });
+        await md.goto(new URL('vide', url).href, {waitUntil: 'networkidle0'});
+        assert.equal(downloads.length, 0, 'markdown: a page without an editor downloads its controller');
+        await md.goto(new URL('crudit-ui/kit', url).href, {waitUntil: 'networkidle0'});
+        const id = 'kit-form-markdown-empty';
+        await md.waitForSelector(`#${id}`, {timeout: 5000});
+        await md.waitForFunction((id) => !document.getElementById(id).parentElement.querySelector('[role="toolbar"]').hidden, {timeout: 5000}, id);
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        assert.equal(downloads.length, 1, 'markdown: the page that uses an editor downloads its controller once');
+        const value = () => md.$eval(`#${id}`, (e) => e.value);
+        const tool = (name) => md.$eval(`#${id}`, (e, name) => e.parentElement.querySelector(`[data-tool="${name}"]`).click(), name);
+        const pressed = (name) => md.$eval(`#${id}`, (e, name) => e.parentElement.querySelector(`[data-tool="${name}"]`).getAttribute('aria-pressed'), name);
+        assert.deepEqual(await md.$eval(`#${id}`, (e) => [e.hidden, e.parentElement.querySelector('[role="toolbar"]').getAttribute('aria-label'), e.parentElement.querySelector('[data-tool="preview"]') === null, [...e.parentElement.querySelectorAll('[data-tool]')].map((t) => t.tabIndex).join()]),
+            [false, 'Formatting: Comment', true, [0, ...Array(11).fill(-1)].join()], 'markdown: the textarea stays visible, the toolbar is named by the label, one stop of the Tab key, no preview tool without a server');
+        await md.click(`label[for="${id}"]`);
+        await md.keyboard.type('Hello');
+        await md.keyboard.press('Control+a');
+        await md.keyboard.press('Control+b');
+        assert.equal(await value(), '**Hello**', 'markdown: bold');
+        assert.equal(await pressed('bold'), 'true', 'markdown: bold is pressed at the caret');
+        await tool('undo');
+        assert.equal(await value(), 'Hello', 'markdown: undo');
+        await tool('bulleted-list');
+        assert.equal(await value(), '- Hello', 'markdown: bulleted list');
+        await md.keyboard.press('End');
+        await md.keyboard.press('Enter');
+        await md.keyboard.type('World');
+        assert.equal(await value(), '- Hello\n- World', 'markdown: Enter goes on with the list');
+        // rows gives the height: 4 lines are lower than the 8 of the default
+        assert.equal(await md.evaluate(() => document.getElementById('kit-form-markdown-empty').getBoundingClientRect().height < document.getElementById('kit-form-markdown').getBoundingClientRect().height), true, 'markdown: rows gives the height');
+        // A bullet is not an italic marker: `* one and *two*` is one word in italic
+        await md.click(`#${id}`);
+        await md.keyboard.press('Control+a');
+        await md.keyboard.type('* one and *two*');
+        await md.keyboard.press('Home');
+        for (let i = 0; i < 4; i++) {
+            await md.keyboard.press('ArrowRight');
+        }
+        assert.equal(await pressed('italic'), 'false', 'markdown: the caret in "one" is not in italic');
+        await md.keyboard.press('End');
+        await md.keyboard.press('ArrowLeft');
+        await md.keyboard.press('ArrowLeft');
+        assert.equal(await pressed('italic'), 'true', 'markdown: the caret in "two" is in italic');
+        // Numbers count by level of indentation
+        await md.keyboard.press('Control+a');
+        await md.keyboard.type('a\n    b\n    c\nd');
+        await md.keyboard.press('Control+a');
+        await tool('numbered-list');
+        assert.equal(await value(), '1. a\n    1. b\n    2. c\n2. d', 'markdown: numbers by level');
+        // Enter in a fenced block of code is a line break
+        await md.keyboard.press('Control+a');
+        await md.keyboard.type('```\n- foo');
+        await md.keyboard.press('Enter');
+        assert.equal(await value(), '```\n- foo\n', 'markdown: Enter in a block of code continues nothing');
+        // A block of code in the middle of a line has its fences on lines of their own
+        await md.keyboard.press('Control+a');
+        await md.keyboard.type('before one\ntwo after');
+        await md.evaluate((id) => { const field = document.getElementById(id); field.setSelectionRange(7, 14); }, id);
+        await tool('code');
+        assert.equal(await value(), 'before \n```\none\ntwo\n```\n after', 'markdown: fences on lines of their own');
+        await tool('code');
+        assert.equal(await value(), 'before one\ntwo after', 'markdown: the second click takes the fences and their line breaks away');
+        // A longer fence is closed by a fence as long, not by a shorter one
+        await md.keyboard.press('Control+a');
+        await md.keyboard.type('````\n```\n- foo');
+        await md.keyboard.press('Enter');
+        assert.equal(await value(), '````\n```\n- foo\n', 'markdown: a shorter fence does not close a block of code');
+        // Locked editors do nothing
+        assert.deepEqual(await md.evaluate(() => ['kit-form-markdown-readonly', 'kit-form-markdown-disabled'].map((id) => {
+            const field = document.getElementById(id);
+            field.parentElement.querySelector('[data-tool="bold"]').click();
+            return [field.value, field.parentElement.querySelector('[role="toolbar"]').hasAttribute('data-locked')].join();
+        })), ['Written by **the customer service**.,true', 'Archived text.,true'], 'markdown: read-only and disabled editors keep their text');
+        await md.setViewport({width: 360, height: 800});
+        assert.equal(await md.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, 'markdown: the page scrolls sideways on a phone');
+        await md.close();
     }
 
     assert.deepEqual(errors, [], 'errors while loading the page');

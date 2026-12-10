@@ -48,6 +48,7 @@ final class Boxicons
         'file-pdf' => 'bxs-file-pdf',
         'quote' => 'bxs-quote-alt-right',
         'redo' => 'redo',
+        'preview' => 'show',
         'indent' => 'right-indent',
         'outdent' => 'left-indent',
         'align-center' => 'align-middle',
