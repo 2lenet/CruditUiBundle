@@ -962,6 +962,23 @@ try {
     assert.deepEqual([historyNow.entries.map((entry) => entry[1]), historyNow.status], [[true, false, true], '2 entries shown.'], `history: the filter by author (${JSON.stringify(historyNow)})`);
     await page.selectOption('#kit-history-timeline-filter', '');
     assert.deepEqual((await historyState()).entries.map((entry) => entry[1]), [true, true, true], 'history: "All" shows every entry');
+    // A value the browser puts back (Firefox on a reload, Back) without a change event: applied when the controller
+    // connects again (the timeline moved out of the page and back, as a restored page connects its controllers)
+    assert.equal(await page.$eval('#kit-history-timeline-filter', (select) => select.getAttribute('autocomplete')), 'off');
+    await page.evaluate(() => {
+        const timeline = document.getElementById('kit-history-timeline');
+        document.getElementById('kit-history-timeline-filter').value = 'Karim Benali';
+        const parent = timeline.parentNode;
+        const next = timeline.nextSibling;
+        timeline.remove();
+        parent.insertBefore(timeline, next);
+    });
+    await page.waitForFunction(() => document.getElementById('kit-history-3').hidden, {timeout: 2000}).catch(() => null);
+    historyNow = await historyState();
+    assert.deepEqual([historyNow.entries.map((entry) => entry[1]), historyNow.status], [[false, true, false], '1 entry shown.'], `history: a value put back by the browser filters the entries (${JSON.stringify(historyNow)})`);
+    // The first entry shown has no space above it (a gap, not a margin after a hidden entry)
+    assert.equal(await page.$eval('#kit-history-2', (item) => item.offsetTop), 0, 'history: no space above the first entry shown');
+    await page.selectOption('#kit-history-timeline-filter', '');
     await page.click('#kit-history-2 .crudit-ui-timeline__toggle');
     await page.emulateMediaType('print');
     const historyPrinted = await page.evaluate(() => ({

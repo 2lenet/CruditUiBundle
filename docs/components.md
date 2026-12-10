@@ -617,7 +617,9 @@ The history of a record (the HistoryBrick of CruditBundle): a Timeline of entrie
 | `id` | string | random | base of the ids: the filter is `<id>-filter` |
 
 Block: `content`, the entries. The filter is a labelled `<select>`, "All" first; it hides the other entries (`hidden`)
-and announces how many are shown (a polite live region). The choice is not remembered. Controller
+and announces how many are shown (a polite live region, the plural by the `lang` of the page). The choice is not
+remembered (`autocomplete="off"`); a value the browser puts back anyway (Back) is applied when the controller connects.
+A `data-controller` passed is added to the one of the timeline. Controller
 `2lenet--crudit-ui-bundle--timeline` (lazy): action `filter`; an entry is a target `item` and its value is its
 `data-value`.
 
@@ -631,19 +633,20 @@ and announces how many are shown (a polite live region). The choice is not remem
 | `tone` | string | `neutral` | colour of the marker, as a Badge (`success` for a creation, `primary` for a transition) |
 | `action` | string | `null` | a text after the date ("creation") |
 | `badge` | string | `null` | a text in a Badge: the record the entry is about, when the timeline merges several |
-| `count` | int | `0` | the number of changes, text of the button ("3 fields"). `0`: neither button nor detail |
+| `count` | int | `0` | the number of changes, text of the button ("3 fields"). `0`: the button says "Detail" |
 | `open` | bool | `false` | the detail shown when the page is rendered |
 | `id` | string | random | base of the ids: the detail is `<id>-panel`. Give one for a timeline rendered again |
 
-Block: `content`, the detail. The button is the one of a Disclosure (`aria-expanded`, `aria-controls`, its
-controller): the detail is closed by the class `crudit-ui-disclosure__panel--closed` and **printed open**.
+Block: `content`, the detail; empty, neither button nor detail. The button is the one of a Disclosure (`aria-expanded`,
+`aria-controls`, its controller; a `data-controller` passed is added to it): the detail is closed by the class
+`crudit-ui-disclosure__panel--closed` and **printed open**.
 
 #### LleCruditUi:Diff
 
 | Prop | Type | Default | |
 |---|---|---|---|
 | `caption` | string | required | read by screen readers (`<caption>` hidden): what changed, by whom, when |
-| `rows` | list of `{label, before, after}` | `[]` | a value is a string (escaped) or HTML captured with `{% set %}` (a link to a related record); `null`, `''` or an empty capture is empty |
+| `rows` | list of `{label, before, after}` | `[]` | a value is a string (escaped), HTML captured with `{% set %}` (a link to a related record) or a boolean ("Yes", "No"); `null`, `''` or an empty capture is empty |
 
 A table "Field / Before / After" (`<th scope>`). The value before is struck through (`<del>`), the value after in bold
 (`<ins>`), as well as their colours: not the colour alone. An empty value is a dash, read "Not set". Fixed layout,

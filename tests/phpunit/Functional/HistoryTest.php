@@ -43,6 +43,7 @@ class HistoryTest extends TestCase
 
         $select = $html->querySelector('select#history-filter');
         self::assertNotNull($select);
+        self::assertSame('off', $select->getAttribute('autocomplete'), 'not put back by the browser on a reload: the entries would not be filtered');
         self::assertSame('Author', $html->querySelector('label[for="history-filter"]')?->textContent);
         $options = array_map(static fn (\Dom\Element $option): array => [$option->getAttribute('value'), $option->textContent], iterator_to_array($select->querySelectorAll('option')));
         self::assertSame([['', 'All'], ['Claire Martin', 'Claire Martin'], ['Karim Benali', 'Karim Benali']], $options);
@@ -127,5 +128,40 @@ class HistoryTest extends TestCase
         // An empty capture is empty; "0" is a value
         self::assertNotNull($rows[2]->querySelector('td.crudit-ui-diff__before .crudit-ui-empty-value'));
         self::assertSame('0', $rows[2]->querySelector('td.crudit-ui-diff__after ins')?->textContent);
+    }
+
+    public function testABooleanIsYesOrNo(): void
+    {
+        $html = $this->html($this->render(new TestKernel(), '<twig:LleCruditUi:Diff caption="Fields changed" :rows="[{label: \'Urgent\', before: false, after: true}]"/>'));
+
+        self::assertSame('No', $html->querySelector('td.crudit-ui-diff__before del')?->textContent, 'false is not empty');
+        self::assertSame('Yes', $html->querySelector('td.crudit-ui-diff__after ins')?->textContent);
+    }
+
+    public function testADetailWithoutCountHasItsButton(): void
+    {
+        $template = '<twig:LleCruditUi:Timeline:Item id="a" author="Eve" :date="date(\'2026-10-12 09:00\')"><p>Moved</p></twig:LleCruditUi:Timeline:Item>'
+            . '<twig:LleCruditUi:Timeline:Item id="b" author="Eve" :date="date(\'2026-10-12 09:00\')">  </twig:LleCruditUi:Timeline:Item>';
+        $html = $this->html($this->render(new TestKernel(), $template));
+
+        self::assertSame('Detail', trim((string) $html->querySelector('li#a button.crudit-ui-timeline__toggle')?->textContent), 'the detail is not lost when count is forgotten');
+        self::assertSame('Moved', $html->querySelector('#a-panel p')?->textContent);
+        self::assertSame('2lenet--crudit-ui-bundle--disclosure', $html->querySelector('li#a')?->getAttribute('data-controller'));
+        self::assertNull($html->querySelector('li#b button'), 'an empty detail: no button');
+        self::assertNull($html->querySelector('#b-panel'));
+        self::assertFalse($html->querySelector('li#b')?->hasAttribute('data-controller'));
+    }
+
+    public function testADataControllerOfTheCallerIsAdded(): void
+    {
+        $template = '<twig:LleCruditUi:Timeline label="History" data-controller="audit">'
+            . '<twig:LleCruditUi:Timeline:Item id="a" author="Eve" :date="date(\'2026-10-12 09:00\')" :count="1" data-controller="audit-entry"><p>x</p></twig:LleCruditUi:Timeline:Item>'
+            . '<twig:LleCruditUi:Timeline:Item id="b" author="Eve" :date="date(\'2026-10-12 09:00\')" data-controller="audit-entry"/>'
+            . '</twig:LleCruditUi:Timeline>';
+        $html = $this->html($this->render(new TestKernel(), $template));
+
+        self::assertSame('2lenet--crudit-ui-bundle--timeline audit', $html->querySelector('.crudit-ui-timeline')?->getAttribute('data-controller'));
+        self::assertSame('2lenet--crudit-ui-bundle--disclosure audit-entry', $html->querySelector('li#a')?->getAttribute('data-controller'), 'the button still opens the detail');
+        self::assertSame('audit-entry', $html->querySelector('li#b')?->getAttribute('data-controller'));
     }
 }

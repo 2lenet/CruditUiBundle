@@ -318,6 +318,7 @@ crudit_ui:
     timeline:
         all: "Tutti"
         changes: "%count% campo|%count% campi"
+        detail: "Dettaglio"
         shown:
             one: "%count% voce mostrata."
             other: "%count% voci mostrate."

@@ -195,7 +195,7 @@ is now `arrow-up-narrow-wide`): an alias may disappear from a later version of t
 | `theme-dark` | `half-moon` | `moon-outline` | `moon` | `weather-night` |
 | `theme-system` | `laptop` | `desktop-outline` | `monitor` | `monitor` |
 | `email` | `mail` | `mail-outline` | `mail` | `email` |
-| `history-create` | `folder-plus` | — | `folder-plus` | `folder-plus` |
+| `history-create` | `folder-plus` | `add-circle-outline` | `folder-plus` | `folder-plus` |
 | `history-transition` | `data-transfer-both` | `swap-horizontal-outline` | `arrow-left-right` | `arrow-left-right` |
 | `time` | `clock` | `time-outline` | `clock` | `clock` |
 | `calendar` | `calendar` | `calendar-outline` | `calendar-days` | `calendar` |
@@ -294,8 +294,8 @@ is now `arrow-up-narrow-wide`): an alias may disappear from a later version of t
 | `theme-dark` | `moon-24` | `moon` | `moon` |
 | `theme-system` | `device-desktop-24` | `desktop` | `device-desktop` |
 | `email` | `mail-24` | `envelope` | `mail` |
-| `history-create` | — | `folder-plus` | `folder-plus` |
-| `history-transition` | — | `arrows-left-right` | `arrows-left-right` |
+| `history-create` | `file-added-24` | `folder-plus` | `folder-plus` |
+| `history-transition` | `arrow-switch-24` | `arrows-left-right` | `arrows-left-right` |
 | `time` | `clock-24` | `clock` | `clock` |
 | `calendar` | `calendar-24` | `calendar` | `calendar` |
 | `repeat` | — | `repeat` | `repeat` |

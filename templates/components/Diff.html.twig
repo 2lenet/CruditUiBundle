@@ -3,7 +3,8 @@
  # value after is in bold (<ins>): not the colour alone. An empty value is a dash, read "empty".
  #
  # Props: caption (read by screen readers: what changed, by whom, when), rows (a list of {label, before, after}: a
- # value is a string, escaped, or HTML captured by the caller with {% set %}; empty: null, '' or an empty capture).
+ # value is a string, escaped, HTML captured by the caller with {% set %}, or a boolean, Yes or No; empty: null, ''
+ # or an empty capture).
  # Contract: docs/components.md.
  #}
 {% props caption, rows = [] %}
@@ -23,6 +24,9 @@
                 <th scope="row">{{ row.label }}</th>
                 {%- for side in ['before', 'after'] %}
                     {%- set value = row[side] ?? null %}
+                    {%- if value is same as(true) or value is same as(false) %}
+                        {%- set value = (value ? 'crudit_ui.boolean.yes' : 'crudit_ui.boolean.no')|trans({}, domain) %}
+                    {%- endif %}
                     <td class="crudit-ui-diff__{{ side }}">
                         {%- if value is empty -%}
                             <span class="crudit-ui-empty-value"><span aria-hidden="true">—</span><span class="crudit-ui-visually-hidden">{{ 'crudit_ui.value.empty'|trans({}, domain) }}</span></span>

@@ -11,13 +11,15 @@
 {%- set base = id ?? ('crudit-ui-timeline-' ~ random()) -%}
 {%- set domain = 'LleCruditUiBundle' -%}
 {%- set controller = '2lenet--crudit-ui-bundle--timeline' -%}
-{%- set defaults = {class: 'crudit-ui-timeline', 'data-controller': controller} -%}
+{#- The controller of the timeline, then those of the project (a data-controller it passes): the two work. -#}
+{%- set projectControllers = attributes.all['data-controller']|default(null) -%}
+{%- set defaults = {class: 'crudit-ui-timeline', 'data-controller': (controller ~ ' ' ~ (projectControllers ?? ''))|trim} -%}
 {%- if id is not null %}{% set defaults = defaults|merge({id: id}) %}{% endif -%}
-<div {{ attributes.defaults(defaults) }}>
+<div {{ attributes.without('data-controller').defaults(defaults) }}>
     {%- if filterLabel is not null and filterValues|length > 1 %}
         <div class="crudit-ui-timeline__toolbar">
             <label class="crudit-ui-timeline__filter-label" for="{{ base }}-filter">{{ filterLabel }}</label>
-            <select class="crudit-ui-select crudit-ui-timeline__filter" id="{{ base }}-filter" data-{{ controller }}-target="filter" data-action="{{ controller }}#filter">
+            <select class="crudit-ui-select crudit-ui-timeline__filter" id="{{ base }}-filter" autocomplete="off" data-{{ controller }}-target="filter" data-action="{{ controller }}#filter">
                 <option value="">{{ 'crudit_ui.timeline.all'|trans({}, domain) }}</option>
                 {%- for value in filterValues %}
                     <option value="{{ value }}">{{ value }}</option>

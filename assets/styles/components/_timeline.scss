@@ -20,8 +20,12 @@
         min-inline-size: 10rem;
     }
 
+    // a gap, not a margin after an entry: an entry hidden by the filter leaves no space
     &__list {
         position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3);
         padding: 0;
         margin: 0;
         list-style: none;
@@ -41,10 +45,6 @@
         position: relative;
         display: flex;
         gap: var(--space-3);
-
-        & + & {
-            margin-block-start: var(--space-3);
-        }
     }
 
     &__marker {
