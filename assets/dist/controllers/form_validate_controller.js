@@ -40,6 +40,7 @@ export default class extends Controller {
 
     connect() {
         this.form = this.element;
+        this.locale = this.pageLocale();
         this.attempted = this.submittedValue;
         this.listeners = [];
         this.listen(this.form, 'submit', (event) => this.submit(event));
@@ -135,8 +136,23 @@ export default class extends Controller {
         return ['checkbox', 'radio', 'file'].includes(element.type) ? false : element.value.trim() === '';
     }
 
+    // Intl only knows BCP 47 tags: a lang it refuses (fr_FR, written by many applications) or an empty one gives the
+    // language of the browser instead of an error that would stop the message (as char_count).
+    pageLocale() {
+        const lang = document.documentElement.lang;
+        if (lang) {
+            try {
+                return Intl.getCanonicalLocales(lang)[0];
+            } catch {
+                // The language of the browser
+            }
+        }
+
+        return undefined;
+    }
+
     plural(count) {
-        return new Intl.PluralRules(document.documentElement.lang || undefined).select(count);
+        return new Intl.PluralRules(this.locale).select(count);
     }
 
     // What the field is called: its label (or the legend of its group), without the star nor the hidden complements.
@@ -178,7 +194,7 @@ export default class extends Controller {
     // A date or a time limit is written in the language of the page, a number as it is.
     limit(element, value) {
         if (element.type === 'date' && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
-            return new Intl.DateTimeFormat(document.documentElement.lang || undefined, { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(`${value}T00:00:00Z`));
+            return new Intl.DateTimeFormat(this.locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(`${value}T00:00:00Z`));
         }
 
         return String(value);
