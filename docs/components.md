@@ -646,7 +646,7 @@ Block: `content`, the detail; empty, neither button nor detail. The button is th
 | Prop | Type | Default | |
 |---|---|---|---|
 | `caption` | string | required | read by screen readers (`<caption>` hidden): what changed, by whom, when |
-| `rows` | list of `{label, before, after}` | `[]` | a value is a string (escaped), HTML captured with `{% set %}` (a link to a related record) or a boolean ("Yes", "No"); `null`, `''` or an empty capture is empty |
+| `rows` | list of `{label, before, after}` | `[]` | a value is a string (escaped), HTML captured with `{% set %}` (a link to a related record) or a boolean ("Yes", "No"); `null`, `''` or an empty capture is empty. No rows: nothing is rendered, so an entry whose detail is an empty Diff has no button |
 
 A table "Field / Before / After" (`<th scope>`). The value before is struck through (`<del>`), the value after in bold
 (`<ins>`), as well as their colours: not the colour alone. An empty value is a dash, read "Not set". Fixed layout,

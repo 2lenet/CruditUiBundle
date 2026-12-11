@@ -164,4 +164,13 @@ class HistoryTest extends TestCase
         self::assertSame('2lenet--crudit-ui-bundle--disclosure audit-entry', $html->querySelector('li#a')?->getAttribute('data-controller'), 'the button still opens the detail');
         self::assertSame('audit-entry', $html->querySelector('li#b')?->getAttribute('data-controller'));
     }
+
+    public function testADiffWithoutRowsIsNotRenderedNorItsDetail(): void
+    {
+        $html = $this->html($this->render(new TestKernel(), '<twig:LleCruditUi:Timeline:Item id="a" author="Eve" :date="date(\'2026-10-12 09:00\')"><twig:LleCruditUi:Diff caption="Fields changed" :rows="[]"/></twig:LleCruditUi:Timeline:Item>'));
+
+        self::assertNull($html->querySelector('table'));
+        self::assertNull($html->querySelector('li#a button'), 'no button "Detail" for a panel without any change');
+        self::assertNull($html->querySelector('#a-panel'));
+    }
 }

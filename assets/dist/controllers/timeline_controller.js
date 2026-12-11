@@ -9,7 +9,23 @@ import { Controller } from '@hotwired/stimulus';
 export default class extends Controller {
     static targets = ['filter', 'item', 'status'];
 
+    // Intl only knows BCP 47 tags: a lang it refuses (fr_FR, written by many applications) or an empty one gives the
+    // rules of the browser instead of an error that would stop the announcement (as char_count).
+    pluralRules() {
+        const lang = document.documentElement.lang;
+        if (lang) {
+            try {
+                return new Intl.PluralRules(lang);
+            } catch {
+                // The rules of the browser
+            }
+        }
+
+        return new Intl.PluralRules();
+    }
+
     connect() {
+        this.plural = this.pluralRules();
         if (this.hasFilterTarget && this.filterTarget.value !== '') {
             this.filter();
         }
@@ -24,7 +40,7 @@ export default class extends Controller {
             shown += visible ? 1 : 0;
         });
         if (this.hasStatusTarget) {
-            const one = new Intl.PluralRules(document.documentElement.lang || undefined).select(shown) === 'one';
+            const one = this.plural.select(shown) === 'one';
             const text = one ? this.statusTarget.dataset.one : this.statusTarget.dataset.other;
             this.statusTarget.textContent = text.replace('%count%', String(shown));
         }

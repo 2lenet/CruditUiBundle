@@ -4,11 +4,12 @@
  #
  # Props: caption (read by screen readers: what changed, by whom, when), rows (a list of {label, before, after}: a
  # value is a string, escaped, HTML captured by the caller with {% set %}, or a boolean, Yes or No; empty: null, ''
- # or an empty capture).
+ # or an empty capture). No rows: nothing is rendered (an entry with an empty Diff has no detail).
  # Contract: docs/components.md.
  #}
 {% props caption, rows = [] %}
 {%- set domain = 'LleCruditUiBundle' -%}
+{%- if rows is not empty -%}
 <table {{ attributes.defaults({class: 'crudit-ui-diff'}) }}>
     <caption class="crudit-ui-visually-hidden">{{ caption }}</caption>
     <thead>
@@ -41,3 +42,4 @@
         {%- endfor %}
     </tbody>
 </table>
+{%- endif -%}
