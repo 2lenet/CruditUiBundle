@@ -136,13 +136,14 @@ export default class extends Controller {
         return ['checkbox', 'radio', 'file'].includes(element.type) ? false : element.value.trim() === '';
     }
 
-    // Intl only knows BCP 47 tags: a lang it refuses (fr_FR, written by many applications) or an empty one gives the
-    // language of the browser instead of an error that would stop the message (as char_count).
+    // Intl only knows BCP 47 tags: fr_FR, written by many applications from their locale, is read as fr-FR. A lang it
+    // still refuses, or an empty one, gives the language of the browser instead of an error that would stop the
+    // message (as char_count).
     pageLocale() {
         const lang = document.documentElement.lang;
         if (lang) {
             try {
-                return Intl.getCanonicalLocales(lang)[0];
+                return Intl.getCanonicalLocales(lang.replace(/_/g, '-'))[0];
             } catch {
                 // The language of the browser
             }

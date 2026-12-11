@@ -982,6 +982,13 @@ try {
     assert.deepEqual([historyNow.entries.map((entry) => entry[1]), historyNow.status], [[false, true, false], '1 entry shown.'], `history: a value put back by the browser filters the entries (${JSON.stringify(historyNow)})`);
     // The first entry shown has no space above it (a gap, not a margin after a hidden entry)
     assert.equal(await page.$eval('#kit-history-2', (item) => item.offsetTop), 0, 'history: no space above the first entry shown');
+    // fr_FR is read as fr-FR, not replaced by the language of the browser: 0 takes the singular, as in French (in
+    // English, the plural)
+    await page.evaluate(() => document.getElementById('kit-history-timeline-filter').insertAdjacentHTML('beforeend', '<option value="Nobody">Nobody</option>'));
+    await page.selectOption('#kit-history-timeline-filter', 'Nobody');
+    historyNow = await historyState();
+    assert.deepEqual([historyNow.entries.map((entry) => entry[1]), historyNow.status], [[false, false, false], '0 entry shown.'], `history: the plural follows the lang fr_FR of the page (${JSON.stringify(historyNow)})`);
+    await page.evaluate(() => document.querySelector('#kit-history-timeline-filter option[value="Nobody"]').remove());
     await page.evaluate((value) => { document.documentElement.lang = value; }, lang);
     await page.selectOption('#kit-history-timeline-filter', '');
     await page.click('#kit-history-2 .crudit-ui-timeline__toggle');
@@ -2575,7 +2582,9 @@ try {
         await form.click(`${bar} button[type="submit"]:not([name])`);
         await form.waitForSelector('#kit-fa-day_error', {timeout: 3000});
         assert.equal(await form.$eval('#kit-fa-customer_error', (e) => e.textContent.trim()), '“Customer”: enter at least 3 characters.', 'form: a lang refused by Intl stops the message of a length');
-        assert.match(await form.$eval('#kit-fa-day_error', (e) => e.textContent.trim()), /^“Day”: enter a value greater than or equal to .*2026\.$/, 'form: a lang refused by Intl stops the message of a date');
+        // fr_FR is read as fr-FR, not replaced by the language of the browser: the date is written in French
+        const frenchDate = await form.evaluate(() => new Intl.DateTimeFormat('fr-FR', {dateStyle: 'medium', timeZone: 'UTC'}).format(new Date('2026-01-01T00:00:00Z')));
+        assert.equal(await form.$eval('#kit-fa-day_error', (e) => e.textContent.trim()), `“Day”: enter a value greater than or equal to ${frenchDate}.`, 'form: the date of a message does not follow the lang fr_FR of the page');
         assert.deepEqual(formErrors, [], 'form: a lang refused by Intl throws an error');
 
         // A field that cannot be validated (a disabled fieldset, read-only) is not checked: the form goes.
