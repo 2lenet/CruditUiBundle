@@ -181,6 +181,12 @@
                 "fetch": "eager",
                 "enabled": true
             },
+            "timeline": {
+                "main": "dist/controllers/timeline_controller.js",
+                "webpackMode": "lazy",
+                "fetch": "lazy",
+                "enabled": true
+            },
             "toasts": {
                 "main": "dist/controllers/toasts_controller.js",
                 "webpackMode": "eager",

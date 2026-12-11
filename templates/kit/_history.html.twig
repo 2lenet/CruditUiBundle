@@ -1,0 +1,21 @@
+{# History (3.3.d): Timeline, Timeline:Item and Diff. The HistoryBrick of CruditBundle is made of them. #}
+<p class="crudit-ui-kit__text">The most recent entry first, opened. One entry: an author, a date (relative when recent), the changes in a table "Field / Before / After": the value before struck through, the value after in bold, not the colour alone. The filter by author is shown from two authors; the number of entries shown is announced. Printed open.</p>
+{%- set customer -%}<a href="#kit-history">Acme Industries</a>{%- endset -%}
+<twig:LleCruditUi:Timeline id="kit-history-timeline" label="History of the visit" filterLabel="Author" :filterValues="['Claire Martin', 'Karim Benali']">
+    <twig:LleCruditUi:Timeline:Item id="kit-history-3" author="Claire Martin" :date="'now'|date_modify('-2 hours')" icon="history-transition" tone="primary" :count="1" open>
+        <twig:LleCruditUi:Diff caption="Fields changed by Claire Martin" :rows="[{label: 'State', before: 'Planned', after: 'Done'}]"/>
+    </twig:LleCruditUi:Timeline:Item>
+    <twig:LleCruditUi:Timeline:Item id="kit-history-2" author="Karim Benali" :date="'now'|date_modify('-1 day')" badge="Report" :count="3">
+        <twig:LleCruditUi:Diff caption="Fields of the report changed by Karim Benali" :rows="[
+            {label: 'Customer', before: null, after: customer},
+            {label: 'Duration', before: '1 h', after: '1 h 30'},
+            {label: 'Comment', before: 'To check with the site manager before the visit of the subcontractor', after: ''},
+        ]"/>
+    </twig:LleCruditUi:Timeline:Item>
+    <twig:LleCruditUi:Timeline:Item id="kit-history-1" author="Claire Martin" :date="date('2026-10-13 09:30')" icon="history-create" tone="success" action="creation" :count="2">
+        <twig:LleCruditUi:Diff caption="Fields given by Claire Martin at the creation" :rows="[
+            {label: 'Date', before: null, after: '13/10/2026'},
+            {label: 'State', before: null, after: 'Planned'},
+        ]"/>
+    </twig:LleCruditUi:Timeline:Item>
+</twig:LleCruditUi:Timeline>

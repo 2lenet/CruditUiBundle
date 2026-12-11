@@ -25,12 +25,13 @@ export default class extends Controller {
         locale: String,
     };
 
-    // Intl only knows BCP 47 tags: a candidate it refuses (fr_FR) is skipped. An empty one (no request, no lang) is
-    // skipped too: Intl would take the language of the browser instead of the next candidate, the lang of the page.
+    // Intl only knows BCP 47 tags: fr_FR, written by many applications from their locale, is read as fr-FR; a candidate
+    // it still refuses is skipped. An empty one (no request, no lang) is skipped too: Intl would take the language of
+    // the browser instead of the next candidate, the lang of the page.
     pluralRules() {
         for (const locale of [this.localeValue, document.documentElement.lang].filter(Boolean)) {
             try {
-                return new Intl.PluralRules(locale);
+                return new Intl.PluralRules(locale.replace(/_/g, '-'));
             } catch {
                 // Next candidate
             }

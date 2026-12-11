@@ -34,6 +34,7 @@
     @include meta.load-css('components/counter');
     @include meta.load-css('components/cron');
     @include meta.load-css('components/dialog');
+    @include meta.load-css('components/diff');
     @include meta.load-css('components/disclosure');
     @include meta.load-css('components/dropdown');
     @include meta.load-css('components/empty-state');
@@ -55,6 +56,7 @@
     @include meta.load-css('components/table');
     @include meta.load-css('components/tabs');
     @include meta.load-css('components/tag');
+    @include meta.load-css('components/timeline');
     @include meta.load-css('components/toast');
     @include meta.load-css('components/tone');
     @include meta.load-css('components/tooltip');

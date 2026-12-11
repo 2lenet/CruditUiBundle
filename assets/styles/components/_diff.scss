@@ -1,0 +1,41 @@
+// Diff: "Field / Before / After". Same as the crudit-v2 mockup (`.diff` of src/styles/components/_show.scss). The
+// value before is struck through, the value after in bold, as well as their colours: not the colour alone. Fixed
+// layout and long words broken: no horizontal scroll at 360 px.
+.crudit-ui-diff {
+    inline-size: 100%;
+    border-collapse: collapse;
+    font-size: var(--font-size-sm);
+    table-layout: fixed;
+
+    th,
+    td {
+        padding: var(--space-1) var(--space-2);
+        border-block-start: 1px solid var(--c-border);
+        overflow-wrap: anywhere;
+        text-align: start;
+        vertical-align: top;
+    }
+
+    thead th {
+        border-block-start: 0;
+        color: var(--c-text-muted);
+        font-size: var(--font-size-xs);
+        font-weight: var(--font-weight-semibold);
+    }
+
+    tbody th {
+        inline-size: 30%;
+        font-weight: var(--font-weight-medium);
+    }
+
+    del {
+        color: var(--c-danger-text);
+        text-decoration-thickness: 1px;
+    }
+
+    ins {
+        color: var(--c-success-text);
+        font-weight: var(--font-weight-semibold);
+        text-decoration: none;
+    }
+}

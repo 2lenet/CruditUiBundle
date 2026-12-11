@@ -1,0 +1,45 @@
+{#
+ # Diff: the changes of a record, a table "Field / Before / After". The value before is struck through (<del>), the
+ # value after is in bold (<ins>): not the colour alone. An empty value is a dash, read "empty".
+ #
+ # Props: caption (read by screen readers: what changed, by whom, when), rows (a list of {label, before, after}: a
+ # value is a string, escaped, HTML captured by the caller with {% set %}, or a boolean, Yes or No; empty: null, ''
+ # or an empty capture). No rows: nothing is rendered (an entry with an empty Diff has no detail).
+ # Contract: docs/components.md.
+ #}
+{% props caption, rows = [] %}
+{%- set domain = 'LleCruditUiBundle' -%}
+{%- if rows is not empty -%}
+<table {{ attributes.defaults({class: 'crudit-ui-diff'}) }}>
+    <caption class="crudit-ui-visually-hidden">{{ caption }}</caption>
+    <thead>
+        <tr>
+            <th scope="col">{{ 'crudit_ui.diff.field'|trans({}, domain) }}</th>
+            <th scope="col">{{ 'crudit_ui.diff.before'|trans({}, domain) }}</th>
+            <th scope="col">{{ 'crudit_ui.diff.after'|trans({}, domain) }}</th>
+        </tr>
+    </thead>
+    <tbody>
+        {%- for row in rows %}
+            <tr>
+                <th scope="row">{{ row.label }}</th>
+                {%- for side in ['before', 'after'] %}
+                    {%- set value = row[side] ?? null %}
+                    {%- if value is same as(true) or value is same as(false) %}
+                        {%- set value = (value ? 'crudit_ui.boolean.yes' : 'crudit_ui.boolean.no')|trans({}, domain) %}
+                    {%- endif %}
+                    <td class="crudit-ui-diff__{{ side }}">
+                        {%- if value is empty -%}
+                            <span class="crudit-ui-empty-value"><span aria-hidden="true">—</span><span class="crudit-ui-visually-hidden">{{ 'crudit_ui.value.empty'|trans({}, domain) }}</span></span>
+                        {%- elseif side == 'before' -%}
+                            <del>{{ value }}</del>
+                        {%- else -%}
+                            <ins>{{ value }}</ins>
+                        {%- endif -%}
+                    </td>
+                {%- endfor %}
+            </tr>
+        {%- endfor %}
+    </tbody>
+</table>
+{%- endif -%}

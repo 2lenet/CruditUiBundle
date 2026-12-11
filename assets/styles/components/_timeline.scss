@@ -1,0 +1,137 @@
+@use '../tools/a11y' as *;
+
+// Timeline: the history of a record. Same as the crudit-v2 mockup (`.history`, `.timeline` of
+// src/styles/components/_show.scss): a vertical line, a round marker per entry (the icon of the action, in the tone
+// of the action), a card with the author, the date and the button of the detail. Its chevron is the one of the
+// Disclosure: down when closed, up when open.
+.crudit-ui-timeline {
+    &__toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-end;
+        gap: var(--space-2);
+        margin-block-end: var(--space-3);
+        font-size: var(--font-size-sm);
+    }
+
+    &__filter {
+        inline-size: auto;
+        min-inline-size: 10rem;
+    }
+
+    // a gap, not a margin after an entry: an entry hidden by the filter leaves no space
+    &__list {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: var(--space-3);
+        padding: 0;
+        margin: 0;
+        list-style: none;
+
+        // The vertical line, through the middle of the markers
+        &::before {
+            position: absolute;
+            inset-block: var(--space-2);
+            inset-inline-start: calc(1rem - 1px);
+            inline-size: 2px;
+            background-color: var(--c-border);
+            content: '';
+        }
+    }
+
+    &__item {
+        position: relative;
+        display: flex;
+        gap: var(--space-3);
+    }
+
+    &__marker {
+        position: relative;
+        display: inline-grid;
+        inline-size: 2rem;
+        block-size: 2rem;
+        flex: none;
+        place-items: center;
+        border: 2px solid var(--c-surface);
+        border-radius: var(--radius-full);
+        background-color: var(--crudit-ui-tone-bg, var(--c-neutral-bg));
+        color: var(--crudit-ui-tone-text, var(--c-neutral-text));
+        font-size: var(--font-size-xs);
+    }
+
+    &__card {
+        min-inline-size: 0;
+        flex: 1;
+        padding: var(--space-2) var(--space-3);
+        border: 1px solid var(--c-border);
+        border-radius: var(--radius-md);
+        background-color: var(--c-surface);
+    }
+
+    &__header {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: var(--space-2) var(--space-3);
+    }
+
+    &__summary {
+        display: flex;
+        min-inline-size: 0;
+        flex: 1;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0 var(--space-2);
+        margin: 0;
+        font-size: var(--font-size-sm);
+        overflow-wrap: anywhere;
+    }
+
+    &__meta {
+        color: var(--c-text-muted);
+    }
+
+    &__toggle {
+        display: inline-flex;
+        min-block-size: var(--control-h);
+        align-items: center;
+        gap: var(--space-2);
+        padding: 0 var(--space-2);
+        border: 0;
+        border-radius: var(--radius-md);
+        margin-inline-start: auto;
+        background-color: transparent;
+        color: var(--c-text);
+        font: inherit;
+        font-size: var(--font-size-sm);
+        cursor: pointer;
+        @include transition(background-color);
+
+        &:hover,
+        &.crudit-ui-is-hover {
+            background-color: var(--c-surface-hover);
+        }
+    }
+
+    &__chevron {
+        color: var(--c-text-muted);
+        @include transition(transform);
+    }
+
+    &__toggle[aria-expanded='true'] &__chevron {
+        transform: rotate(180deg);
+    }
+
+    &__panel {
+        margin-block-start: var(--space-2);
+    }
+}
+
+// Printed: the chevron is useless (the detail is printed open by the class of the Disclosure).
+@media print {
+    .crudit-ui-timeline__toggle .crudit-ui-timeline__chevron {
+        display: none;
+    }
+}

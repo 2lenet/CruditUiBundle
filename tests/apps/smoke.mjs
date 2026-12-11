@@ -935,6 +935,71 @@ try {
     await page.emulateMediaType(null);
     assert.deepEqual(printed, {closed: 0, chevrons: 0}, 'printed: a panel stays closed, or a chevron is printed');
 
+    // History: the most recent entry open, the others closed; a click and Enter open one, the focus stays on its
+    // button. The filter by author hides the other entries and announces how many are shown. Printed open.
+    const historyState = () => page.evaluate(() => ({
+        entries: [...document.querySelectorAll('#kit-history-timeline .crudit-ui-timeline__item')].map((item) => {
+            const toggle = item.querySelector('.crudit-ui-timeline__toggle');
+            const panel = document.getElementById(toggle.getAttribute('aria-controls'));
+
+            return [item.id, item.checkVisibility(), toggle.getAttribute('aria-expanded'), getComputedStyle(panel).display !== 'none'];
+        }),
+        status: document.querySelector('#kit-history-timeline [aria-live]')?.textContent ?? null,
+        focus: document.activeElement?.closest('.crudit-ui-timeline__item')?.id ?? null,
+    }));
+    assert.deepEqual((await historyState()).entries, [
+        ['kit-history-3', true, 'true', true],
+        ['kit-history-2', true, 'false', false],
+        ['kit-history-1', true, 'false', false],
+    ], 'history: the most recent entry open, the others closed');
+    await page.click('#kit-history-2 .crudit-ui-timeline__toggle');
+    await page.focus('#kit-history-1 .crudit-ui-timeline__toggle');
+    await page.keyboard.press('Enter');
+    let historyNow = await historyState();
+    assert.deepEqual([historyNow.entries.map((entry) => entry[2]), historyNow.focus], [['true', 'true', 'true'], 'kit-history-1'], `history: a click and Enter open an entry, the focus on its button (${JSON.stringify(historyNow)})`);
+    await page.selectOption('#kit-history-timeline-filter', 'Claire Martin');
+    historyNow = await historyState();
+    assert.deepEqual([historyNow.entries.map((entry) => entry[1]), historyNow.status], [[true, false, true], '2 entries shown.'], `history: the filter by author (${JSON.stringify(historyNow)})`);
+    await page.selectOption('#kit-history-timeline-filter', '');
+    assert.deepEqual((await historyState()).entries.map((entry) => entry[1]), [true, true, true], 'history: "All" shows every entry');
+    // A value the browser puts back (Firefox on a reload, Back) without a change event: applied when the controller
+    // connects again (the timeline moved out of the page and back, as a restored page connects its controllers). The
+    // lang of the page is fr_FR, as an application writes it from its locale: refused by Intl, the count is announced all
+    // the same (an error in the console fails the test)
+    assert.equal(await page.$eval('#kit-history-timeline-filter', (select) => select.getAttribute('autocomplete')), 'off');
+    const lang = await page.evaluate(() => document.documentElement.lang);
+    await page.evaluate(() => {
+        document.documentElement.lang = 'fr_FR';
+        const timeline = document.getElementById('kit-history-timeline');
+        document.getElementById('kit-history-timeline-filter').value = 'Karim Benali';
+        const parent = timeline.parentNode;
+        const next = timeline.nextSibling;
+        timeline.remove();
+        parent.insertBefore(timeline, next);
+    });
+    await page.waitForFunction(() => document.getElementById('kit-history-3').hidden, {timeout: 2000}).catch(() => null);
+    historyNow = await historyState();
+    assert.deepEqual([historyNow.entries.map((entry) => entry[1]), historyNow.status], [[false, true, false], '1 entry shown.'], `history: a value put back by the browser filters the entries (${JSON.stringify(historyNow)})`);
+    // The first entry shown has no space above it (a gap, not a margin after a hidden entry)
+    assert.equal(await page.$eval('#kit-history-2', (item) => item.offsetTop), 0, 'history: no space above the first entry shown');
+    // fr_FR is read as fr-FR, not replaced by the language of the browser: 0 takes the singular, as in French (in
+    // English, the plural)
+    await page.evaluate(() => document.getElementById('kit-history-timeline-filter').insertAdjacentHTML('beforeend', '<option value="Nobody">Nobody</option>'));
+    await page.selectOption('#kit-history-timeline-filter', 'Nobody');
+    historyNow = await historyState();
+    assert.deepEqual([historyNow.entries.map((entry) => entry[1]), historyNow.status], [[false, false, false], '0 entry shown.'], `history: the plural follows the lang fr_FR of the page (${JSON.stringify(historyNow)})`);
+    await page.evaluate(() => document.querySelector('#kit-history-timeline-filter option[value="Nobody"]').remove());
+    await page.evaluate((value) => { document.documentElement.lang = value; }, lang);
+    await page.selectOption('#kit-history-timeline-filter', '');
+    await page.click('#kit-history-2 .crudit-ui-timeline__toggle');
+    await page.emulateMediaType('print');
+    const historyPrinted = await page.evaluate(() => ({
+        closed: [...document.querySelectorAll('.crudit-ui-timeline__panel')].filter((panel) => getComputedStyle(panel).display === 'none').length,
+        chevrons: [...document.querySelectorAll('.crudit-ui-timeline__chevron')].filter((chevron) => getComputedStyle(chevron).display !== 'none').length,
+    }));
+    await page.emulateMediaType(null);
+    assert.deepEqual(historyPrinted, {closed: 0, chevrons: 0}, 'history: printed open, without chevron');
+
     // Tabs on the keyboard: Tab reaches the selected tab only, the arrows select at once and loop, Home and End.
     // The address follows the tab without a new entry in the history, and a reload opens the same tab.
     await page.evaluate(() => {
@@ -2495,6 +2560,32 @@ try {
         });
         assert.deepEqual(revealed.disclosure, ['true', false], 'form: a closed disclosure is not opened by the link of the summary');
         assert.deepEqual(revealed.tab, ['true', false], 'form: a hidden tab is not shown by the link of the summary');
+
+        // The lang of the page is fr_FR, as an application writes it from its locale: refused by Intl, the messages that
+        // count characters or write a date are shown all the same (the browser language), with no error.
+        await form.goto(new URL('crudit-ui/kit', url).href, {waitUntil: 'networkidle0'});
+        const formErrors = [];
+        form.on('pageerror', (error) => formErrors.push(error.message));
+        await form.evaluate(() => {
+            document.documentElement.lang = 'fr_FR';
+            const element = document.querySelector('#kit-fa-form');
+            element.querySelector('#kit-fa-customer').minLength = 3;
+            element.insertAdjacentHTML('beforeend', '<input type="date" id="kit-fa-day" name="day" aria-label="Day" min="2026-01-01" value="2025-06-01">');
+            // The controller reads the lang when it connects: the form moves out of the page and back
+            const parent = element.parentNode;
+            const next = element.nextSibling;
+            element.remove();
+            parent.insertBefore(element, next);
+        });
+        await form.fill('#kit-fa-customer', '');
+        await form.type('#kit-fa-customer', 'a');
+        await form.click(`${bar} button[type="submit"]:not([name])`);
+        await form.waitForSelector('#kit-fa-day_error', {timeout: 3000});
+        assert.equal(await form.$eval('#kit-fa-customer_error', (e) => e.textContent.trim()), '“Customer”: enter at least 3 characters.', 'form: a lang refused by Intl stops the message of a length');
+        // fr_FR is read as fr-FR, not replaced by the language of the browser: the date is written in French
+        const frenchDate = await form.evaluate(() => new Intl.DateTimeFormat('fr-FR', {dateStyle: 'medium', timeZone: 'UTC'}).format(new Date('2026-01-01T00:00:00Z')));
+        assert.equal(await form.$eval('#kit-fa-day_error', (e) => e.textContent.trim()), `“Day”: enter a value greater than or equal to ${frenchDate}.`, 'form: the date of a message does not follow the lang fr_FR of the page');
+        assert.deepEqual(formErrors, [], 'form: a lang refused by Intl throws an error');
 
         // A field that cannot be validated (a disabled fieldset, read-only) is not checked: the form goes.
         await form.goto(new URL('crudit-ui/kit', url).href, {waitUntil: 'networkidle0'});

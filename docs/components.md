@@ -593,6 +593,65 @@ prints a page made for it.
 
 Not in this component: a panel loaded when it is opened, the title of the window per tab (dashboard, lot 4.2).
 
+### History
+
+The history of a record (the HistoryBrick of CruditBundle): a Timeline of entries, each with its changes in a Diff.
+
+```twig
+<twig:LleCruditUi:Timeline label="{{ 'History'|trans }}" filterLabel="{{ 'Author'|trans }}" :filterValues="authors">
+    {% for entry in entries %}
+        <twig:LleCruditUi:Timeline:Item id="history-{{ entry.id }}" author="{{ entry.author }}" :date="entry.date" :count="entry.changes|length" :open="loop.first">
+            <twig:LleCruditUi:Diff caption="{{ 'Fields changed by %author%'|trans({'%author%': entry.author}) }}" :rows="entry.changes"/>
+        </twig:LleCruditUi:Timeline:Item>
+    {% endfor %}
+</twig:LleCruditUi:Timeline>
+```
+
+#### LleCruditUi:Timeline
+
+| Prop | Type | Default | |
+|---|---|---|---|
+| `label` | string | required | name of the list (`aria-label` of the `<ol>`) |
+| `filterLabel` | string | `null` | label of the filter by the value of the entries (their author). `null`: no filter |
+| `filterValues` | list of strings | `[]` | the values of the filter, in their order. The filter is shown from two values |
+| `id` | string | random | base of the ids: the filter is `<id>-filter` |
+
+Block: `content`, the entries. The filter is a labelled `<select>`, "All" first; it hides the other entries (`hidden`)
+and announces how many are shown (a polite live region, the plural by the `lang` of the page). The choice is not
+remembered (`autocomplete="off"`); a value the browser puts back anyway (Back) is applied when the controller connects.
+A `data-controller` passed is added to the one of the timeline. Controller
+`2lenet--crudit-ui-bundle--timeline` (lazy): action `filter`; an entry is a target `item` and its value is its
+`data-value`.
+
+#### LleCruditUi:Timeline:Item
+
+| Prop | Type | Default | |
+|---|---|---|---|
+| `author` | string | required | name, with its initials (Avatar); the value of the filter |
+| `date` | `DateTimeInterface` | required | relative when recent ("today 14:32", "yesterday 09:00", else the date): `ui_datetime('relative_medium', 'short')`; the full date and time in `datetime` |
+| `icon` | string | `edit` | the marker, an icon of `ui_icon()`: `history-create`, `history-transition`… The icon tells the action |
+| `tone` | string | `neutral` | colour of the marker, as a Badge (`success` for a creation, `primary` for a transition) |
+| `action` | string | `null` | a text after the date ("creation") |
+| `badge` | string | `null` | a text in a Badge: the record the entry is about, when the timeline merges several |
+| `count` | int | `0` | the number of changes, text of the button ("3 fields"). `0`: the button says "Detail" |
+| `open` | bool | `false` | the detail shown when the page is rendered |
+| `id` | string | random | base of the ids: the detail is `<id>-panel`. Give one for a timeline rendered again |
+
+Block: `content`, the detail; empty, neither button nor detail. The button is the one of a Disclosure (`aria-expanded`,
+`aria-controls`, its controller; a `data-controller` passed is added to it): the detail is closed by the class
+`crudit-ui-disclosure__panel--closed` and **printed open**.
+
+#### LleCruditUi:Diff
+
+| Prop | Type | Default | |
+|---|---|---|---|
+| `caption` | string | required | read by screen readers (`<caption>` hidden): what changed, by whom, when |
+| `rows` | list of `{label, before, after}` | `[]` | a value is a string (escaped), HTML captured with `{% set %}` (a link to a related record) or a boolean ("Yes", "No"); `null`, `''` or an empty capture is empty. No rows: nothing is rendered, so an entry whose detail is an empty Diff has no button |
+
+A table "Field / Before / After" (`<th scope>`). The value before is struck through (`<del>`), the value after in bold
+(`<ins>`), as well as their colours: not the colour alone. An empty value is a dash, read "Not set". Fixed layout,
+long words broken: no horizontal scroll on a phone.
+
 ### Page header and breadcrumb
 
 #### LleCruditUi:PageHeader

@@ -49,7 +49,7 @@ final class Ionicons
         'impersonate' => 'glasses-outline',
         'theme-light' => 'sunny-outline',
         'email' => 'mail-outline',
-        'history-create' => null,
+        'history-create' => 'add-circle-outline',
         'history-transition' => 'swap-horizontal-outline',
         'time' => 'time-outline',
         'calendar' => 'calendar-outline',

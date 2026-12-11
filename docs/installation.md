@@ -88,6 +88,7 @@ Flex does not create the Stimulus configuration of a project that did not have t
             "file-drop": {"enabled": true, "fetch": "lazy"},
             "tabs": {"enabled": true, "fetch": "eager"},
             "theme": {"enabled": true, "fetch": "eager"},
+            "timeline": {"enabled": true, "fetch": "lazy"},
             "toggletip": {"enabled": true, "fetch": "eager"},
             "tooltip": {"enabled": true, "fetch": "eager"},
             "translatable": {"enabled": true, "fetch": "lazy"}

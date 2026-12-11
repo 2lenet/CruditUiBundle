@@ -1,0 +1,52 @@
+{#
+ # An entry of a Timeline: a marker (the icon of the action), the initials and the name of the author, the date (relative
+ # when it is recent: "today", "yesterday"; the full date and time in the datetime attribute), the action, a badge
+ # (the record it is about, when the timeline merges several), then a button that shows or hides the detail (the
+ # Disclosure pattern and its controller: printed open).
+ #
+ # Props: author, date (a DateTimeInterface), icon (the marker: an icon of ui_icon, `edit` by default), tone (of the
+ # marker: neutral, success, primary…, as a Badge; the icon tells the action, not the colour alone), action (a text
+ # after the date, "creation"), badge (a text in a Badge), count (the number of changes: the text of the button, "3
+ # fields"; 0: "Detail"), open (false), id (base of the ids, random otherwise). Block: content (the detail; empty: no
+ # button nor detail). A data-controller of the caller is added to the one of the disclosure.
+ # Contract: docs/components.md.
+ #}
+{% props author, date, icon = 'edit', tone = 'neutral', action = null, badge = null, count = 0, open = false, id = null %}
+{%- set base = id ?? ('crudit-ui-timeline-item-' ~ random()) -%}
+{%- set disclosure = '2lenet--crudit-ui-bundle--disclosure' -%}
+{%- set detail -%}{% block content %}{% endblock %}{%- endset -%}
+{%- set hasDetail = count > 0 or detail|trim is not same as('') -%}
+{#- The disclosure, then the controllers of the project (a data-controller it passes): the two work. -#}
+{%- set controllers = ((hasDetail ? disclosure : '') ~ ' ' ~ (attributes.all['data-controller']|default(''))|trim)|trim -%}
+{%- set defaults = {class: 'crudit-ui-timeline__item', 'data-2lenet--crudit-ui-bundle--timeline-target': 'item', 'data-value': author} -%}
+{%- if controllers is not same as('') %}{% set defaults = defaults|merge({'data-controller': controllers}) %}{% endif -%}
+{%- if id is not null %}{% set defaults = defaults|merge({id: id}) %}{% endif -%}
+<li {{ attributes.without('data-controller').defaults(defaults) }}>
+    <span class="crudit-ui-timeline__marker crudit-ui-tone--{{ tone }}" aria-hidden="true">{{ ui_icon(icon) }}</span>
+    <div class="crudit-ui-timeline__card">
+        <div class="crudit-ui-timeline__header">
+            <twig:LleCruditUi:Avatar name="{{ author }}" size="small"/>
+            <p class="crudit-ui-timeline__summary">
+                <strong class="crudit-ui-timeline__author">{{ author }}</strong>
+                <span class="crudit-ui-timeline__meta">
+                    {#- -#}<time datetime="{{ date|date('c') }}">{{ date|ui_datetime('relative_medium', 'short') }}</time>
+                    {%- if action is not null and action is not same as('') %}<span aria-hidden="true"> · </span><span class="crudit-ui-visually-hidden">, </span>{{ action }}{% endif -%}
+                </span>
+                {%- if badge is not null and badge is not same as('') %}
+                    <twig:LleCruditUi:Badge class="crudit-ui-timeline__badge">{{ badge }}</twig:LleCruditUi:Badge>
+                {%- endif %}
+            </p>
+            {%- if hasDetail %}
+                <button type="button" class="crudit-ui-timeline__toggle" aria-expanded="{{ open ? 'true' : 'false' }}" aria-controls="{{ base }}-panel" data-{{ disclosure }}-target="toggle" data-action="{{ disclosure }}#toggle">
+                    {{- count > 0 ? 'crudit_ui.timeline.changes'|trans({'%count%': count}, 'LleCruditUiBundle') : 'crudit_ui.timeline.detail'|trans({}, 'LleCruditUiBundle') -}}
+                    {{- ui_icon('dropdown', 'crudit-ui-timeline__chevron') -}}
+                </button>
+            {%- endif %}
+        </div>
+        {%- if hasDetail %}
+            <div class="crudit-ui-timeline__panel{{ open ? '' : ' crudit-ui-disclosure__panel--closed' }}" id="{{ base }}-panel" data-{{ disclosure }}-target="panel">
+                {{- detail -}}
+            </div>
+        {%- endif %}
+    </div>
+</li>
