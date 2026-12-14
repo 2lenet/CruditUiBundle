@@ -2298,6 +2298,35 @@ try {
     }, period);
     assert.deepEqual(periodState, [true, true, ['filter_visit_period_op', 'filter_visit_period_value', 'filter_visit_period_to', 'filter_visit_period_preset']], 'filter: period');
     assert.deepEqual(await page.evaluate(() => [...new FormData(document.querySelector('#kit-filter-text-value').closest('form')).getAll('filter_visit_status_value[]')]), ['planned', 'done'], 'filter: choice');
+    // A choice is a list with search: the chosen ones in tokens, a choice typed and taken with Enter is sent too.
+    const choiceValues = () => page.evaluate(() => [...new FormData(document.querySelector('#kit-filter-choice-value').closest('form')).getAll('filter_visit_status_value[]')]);
+    assert.deepEqual(await page.$$eval('.crudit-ui-filter-field__combobox:has(#kit-filter-choice-value) .crudit-ui-combobox__token-label', (tokens) => tokens.map((token) => token.textContent.trim())), ['Planned', 'Done'], 'filter: the chosen ones are tokens');
+    await page.$eval('#kit-filter-choice-value', (input) => input.scrollIntoView({block: 'center'}));
+    await page.click('#kit-filter-choice-value');
+    await page.keyboard.type('progr');
+    await page.waitForFunction(() => document.querySelectorAll('#kit-filter-choice-value_listbox [role="option"]').length === 1, {timeout: 3000});
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    assert.deepEqual(await choiceValues(), ['planned', 'in_progress', 'done'], 'filter: a choice taken in the list with search is sent');
+    await page.keyboard.press('Escape');
+    // Shown with "is empty", then "in": the list with search is usable again, and looks it (not the look of a disabled
+    // field), with the choice of the page given back, which can be removed again.
+    const emptyChoice = '.crudit-ui-filter-field:has(#kit-filter-choice-empty-value)';
+    const emptyChoiceState = () => page.$eval(emptyChoice, (field) => {
+        const root = field.querySelector('.crudit-ui-combobox');
+        return [
+            root.classList.contains('crudit-ui-combobox--disabled'),
+            getComputedStyle(root.querySelector('.crudit-ui-combobox__field')).cursor,
+            field.querySelector('.crudit-ui-combobox__input').disabled,
+            [...field.querySelectorAll('.crudit-ui-combobox__token')].map((token) => [token.dataset.value, token.querySelector('.crudit-ui-combobox__remove') !== null]),
+            [...new FormData(field.closest('form')).getAll('filter_visit_priority_value[]')],
+        ];
+    });
+    assert.deepEqual(await emptyChoiceState(), [true, 'not-allowed', true, [['high', false]], []], 'filter: a choice shown with "is empty" is disabled, its choice kept');
+    await page.$eval('#kit-filter-choice-empty-operator', (operator) => operator.scrollIntoView({block: 'center'}));
+    await page.click('#kit-filter-choice-empty-operator button[aria-expanded]');
+    await page.click('#kit-filter-choice-empty-operator label:has(input[value="in"])');
+    assert.deepEqual(await emptyChoiceState(), [false, 'text', false, [['high', true]], ['high']], 'filter: "is empty" then "in": the list with search is back, its choice too');
 
     // Filter:Bar: the panel opens in the page from md (not modal), the search and the main filters send at once, a chip
     // empties its filter, the panel is a modal side panel on a phone where the main filters moved into it. The form is
@@ -2339,7 +2368,19 @@ try {
     assert.deepEqual((await barSent())[0]?.filter((entry) => entry.startsWith('filter_visit_title')), ['filter_visit_title_op=contains', 'filter_visit_title_value='], 'filter bar: a chip empties its filter and keeps its condition');
     await page.evaluate(() => { window.__sent = []; });
     await page.click(`${barForm} .crudit-ui-filter-bar__quick-button`);
-    await page.click(`${barForm} .crudit-ui-filter-bar__quick-panel input[value="done"]`);
+    // The text of its list with search only filters the choices: not sent, Enter included when it takes a choice.
+    await page.click(`${barForm} .crudit-ui-filter-bar__quick-panel .crudit-ui-combobox__input`);
+    await page.keyboard.type('dra');
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    assert.deepEqual(await barSent(), [], 'filter bar: the text of a list with search is not sent');
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => window.__sent.length === 1, {timeout: 3000});
+    assert.deepEqual((await barSent())[0].filter((entry) => entry.startsWith('filter_visit_status')), ['filter_visit_status_op=in', 'filter_visit_status_value[]=draft', 'filter_visit_status_value[]=planned', 'filter_visit_status_value[]=done'], 'filter bar: a choice of a main filter is sent at once');
+    // The panel stays open (remembered), as the steps below expect.
+    await openBarPage(1280, 900);
+    await page.click(`${barForm} .crudit-ui-filter-bar__quick-button`);
+    await page.click(`${barForm} .crudit-ui-filter-bar__quick-panel .crudit-ui-combobox__token[data-value="done"] .crudit-ui-combobox__remove`);
     await page.waitForFunction(() => window.__sent.length === 1, {timeout: 3000});
     assert.deepEqual((await barSent())[0].filter((entry) => entry.startsWith('filter_visit_status')), ['filter_visit_status_op=in', 'filter_visit_status_value[]=planned'], 'filter bar: a main filter is sent at once');
     // Open on its own after a reload, as the user left it.
@@ -2428,6 +2469,37 @@ try {
     assert.deepEqual((await barSent())[0].filter((entry) => entry.startsWith('filter_visit_period')), [], 'filter bar: the period of the panel, on a phone, is a draft too');
     await openBarPage(360, 800);
     await page.waitForFunction(() => document.querySelector('#kit-bar-panel [data-filter-id="period"] .crudit-ui-period__summary').textContent.includes('2026'), {timeout: 3000});
+    // A choice of the panel (the main Status, on a phone) is a draft: its tokens follow the choices put back.
+    await openBarPage(360, 800);
+    await page.click(barToggle);
+    // The side panel slides in: the button of the token is clicked once it is in the open panel and still.
+    const doneRemove = '#kit-bar-panel [data-filter-id="status"] .crudit-ui-combobox__token[data-value="done"] .crudit-ui-combobox__remove';
+    await page.waitForFunction((selector) => {
+        const panel = document.querySelector('#kit-bar-panel');
+        const button = document.querySelector(selector);
+        if (!panel.open || !button || panel.getAnimations({subtree: true}).some((animation) => animation.playState === 'running')) {
+            return false;
+        }
+        const box = button.getBoundingClientRect();
+        return box.width > 0 && box.height > 0;
+    }, {timeout: 3000}, doneRemove);
+    await page.click(doneRemove);
+    // The focus is back in the list with search, open: Escape closes the list, then the panel.
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    assert.equal(await page.evaluate(() => document.querySelector('#kit-bar-panel').open), false, 'filter bar: Escape closes the list with search, then the panel');
+    await page.type(`${barForm} input[type="search"]`, 'x');
+    await page.waitForFunction(() => window.__sent.length === 1, {timeout: 3000});
+    assert.deepEqual((await barSent())[0].filter((entry) => entry.startsWith('filter_visit_status')), [], 'filter bar: a choice of the panel, on a phone, is a draft');
+    await openBarPage(360, 800);
+    assert.deepEqual(await page.$$eval('#kit-bar-panel [data-filter-id="status"] .crudit-ui-combobox__token', (tokens) => tokens.map((token) => token.dataset.value)), ['planned'], 'filter bar: the tokens of a choice put back follow the draft');
+    // "Is empty" leaves the list out of the form.
+    await page.evaluate(() => {
+        const radio = document.querySelector('#kit-bar-panel input[name="filter_visit_status_op"][value="isnull"]');
+        radio.checked = true;
+        radio.dispatchEvent(new Event('input', {bubbles: true}));
+    });
+    assert.deepEqual(await page.evaluate(() => [...new FormData(document.querySelector('form.crudit-ui-filter-bar')).keys()].filter((key) => key.startsWith('filter_visit_status'))), ['filter_visit_status_op'], 'filter bar: "is empty" sends no choice');
 
     await openBarPage(360, 800);
     assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll('#kit-bar-panel [data-filter-id]')].map((field) => field.dataset.filterId).slice(0, 2)), ['status', 'period'], 'filter bar: on a phone the main filters are in the panel');

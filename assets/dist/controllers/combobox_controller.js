@@ -38,6 +38,10 @@ const SHOWN = 50;
  * - From the server: the first page of the empty text is kept, the list opens again on it without a request.
  * - Announced in a live region: the count of choices (after 600 ms), no choice, an error, a choice added or removed.
  *
+ * - A script that sets the options of the hidden <select> dispatches "input" on it: the tokens are drawn again.
+ * - A script that disables or enables the input (a filter "is empty", then "in") is followed: the class
+ *   crudit-ui-combobox--disabled of the root and the buttons of the tokens (none while disabled) follow its state.
+ *
  * Events: "change" ({values}) on the element, "change" (bubbles) on the hidden field.
  */
 export default class extends Controller {
@@ -60,7 +64,8 @@ export default class extends Controller {
     };
 
     connect() {
-        this.selected = this.readTokens();
+        // The <select> is what the form sends: a script may have set it before this controller (the draft of the filters).
+        this.selected = this.valueTarget instanceof HTMLSelectElement ? this.readSelected() : this.readTokens();
         this.initial = this.hasInitialValue ? this.initialValue.map((choice) => ({
             value: String(choice.value),
             label: String(choice.label),
@@ -91,6 +96,12 @@ export default class extends Controller {
             this.sync(false);
         });
         this.onBeforeCache = () => this.close();
+        // A script set the options of the hidden <select> and said so by "input" (the draft of the filters, given back
+        // in the panel): the tokens follow. Never dispatched by this controller, which sends "change".
+        this.onExternalInput = () => {
+            this.selected = this.readSelected();
+            this.renderTokens();
+        };
         // The page or a container scrolls (not the list): the list follows the field, once per frame.
         this.onScroll = (event) => {
             if (!(event.target instanceof Node && this.listboxTarget.contains(event.target))) {
@@ -107,9 +118,16 @@ export default class extends Controller {
             }
         };
 
+        // The input disabled or enabled by a script: the look of the field and the buttons of the tokens follow.
+        this.disabledObserver = new MutationObserver(() => this.disabledChanged());
+        this.disabledObserver.observe(this.inputTarget, { attributes: true, attributeFilter: ['disabled'] });
+
         this.form = this.element.closest('form');
         this.form?.addEventListener('reset', this.onReset);
         this.element.addEventListener('focusout', this.onFocusOut);
+        if (this.valueTarget instanceof HTMLSelectElement) {
+            this.valueTarget.addEventListener('input', this.onExternalInput);
+        }
         document.addEventListener('turbo:before-cache', this.onBeforeCache);
         this.renderTokens();
         this.close();
@@ -118,11 +136,26 @@ export default class extends Controller {
     disconnect() {
         this.form?.removeEventListener('reset', this.onReset);
         this.element.removeEventListener('focusout', this.onFocusOut);
+        if (this.valueTarget instanceof HTMLSelectElement) {
+            this.valueTarget.removeEventListener('input', this.onExternalInput);
+        }
+        this.disabledObserver.disconnect();
         document.removeEventListener('turbo:before-cache', this.onBeforeCache);
         window.clearTimeout(this.debounce);
         window.clearTimeout(this.announce);
         this.request?.abort();
         this.unfollow();
+    }
+
+    // The input was disabled or enabled (by a script): the root says it, the tokens get or lose their button, a list
+    // open on a field now disabled closes.
+    disabledChanged() {
+        const disabled = this.inputTarget.disabled;
+        this.element.classList.toggle('crudit-ui-combobox--disabled', disabled);
+        if (disabled) {
+            this.close();
+        }
+        this.renderTokens();
     }
 
     // A click in the field, outside the input and the buttons: the input takes the focus.
@@ -512,6 +545,17 @@ export default class extends Controller {
             label: (token.querySelector('.crudit-ui-combobox__token-label')?.textContent ?? '').trim(),
             disabled: token.hasAttribute('data-disabled'),
         }));
+    }
+
+    // The choices made in the hidden <select>, as they are now: in the order of the tokens, the new ones after them.
+    readSelected() {
+        const order = this.readTokens().map((token) => token.value);
+        const rank = (value) => (order.includes(value) ? order.indexOf(value) : order.length);
+
+        return Array.from(this.valueTarget.selectedOptions)
+            .filter((option) => option.value !== '')
+            .map((option) => ({ value: option.value, label: option.textContent.trim(), disabled: option.hasAttribute('data-disabled') }))
+            .sort((a, b) => rank(a.value) - rank(b.value));
     }
 
     // The choices of the hidden <select> (none from the server), as they are now.

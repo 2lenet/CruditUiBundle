@@ -35,9 +35,10 @@
             @include focus-ring(0);
         }
 
-        // Boolean: a segmented control, without frame.
+        // Boolean: a segmented control, without frame. The condition is then a box of its own, as a segment.
         &--plain {
             min-height: 0;
+            gap: var(--space-1);
             border: 0;
             background-color: transparent;
 
@@ -174,6 +175,14 @@
         }
     }
 
+    // No frame around a boolean: the button is not a prefix, it has its own border and corners.
+    .crudit-ui-filter-field__control--plain & .crudit-ui-btn {
+        min-height: var(--control-h);
+        border: 1px solid var(--c-border-strong);
+        border-radius: var(--radius-md);
+        background-color: var(--c-surface);
+    }
+
     &__chevron {
         font-size: var(--font-size-2xs);
     }
@@ -229,46 +238,18 @@
     }
 }
 
-// Choice list (Filter:Field, type choice): checkboxes in the frame, the list scrolls when it is long. The input is
-// the native one, so it works without script and the screen readers read it as a group of checkboxes.
-.crudit-ui-filter-field {
-    &__choices {
-        display: flex;
-        min-width: 0;
-        max-height: 9rem;
-        flex: 1;
-        flex-direction: column;
-        padding: var(--space-1);
-        margin: 0;
-        list-style: none;
-        overflow-y: auto;
-    }
+// Choice list (Filter:Field, type choice): the list with search (form/_combobox.html.twig) fills the frame, whose
+// border and focus it uses instead of its own (the frame already shows the focus of the input, :has above).
+.crudit-ui-filter-field__combobox {
+    flex: 1;
 
-    &__choice {
-        display: flex;
-        min-height: var(--control-h-small);
-        align-items: center;
-        gap: var(--space-2);
-        padding: 0 var(--space-2);
-        border-radius: var(--radius-sm);
-        font-size: var(--font-size-sm);
-        cursor: pointer;
+    .crudit-ui-combobox__field {
+        min-height: calc(var(--control-h) - 2px);
+        border: 0;
+        background-color: transparent;
 
-        &:hover {
-            background-color: var(--c-surface-hover);
-        }
-
-        &:has(:checked) {
-            font-weight: var(--font-weight-semibold);
-        }
-
-        &:has(:focus-visible) {
-            @include focus-ring(-2px);
-        }
-
-        input {
-            flex: none;
-            accent-color: var(--c-primary);
+        &:has(.crudit-ui-combobox__input:focus-visible) {
+            outline: none;
         }
     }
 }

@@ -31,7 +31,8 @@ export default class extends Controller {
         }
         if (this.hasInputTarget) {
             this.inputTarget.hidden = noValue;
-            this.inputTarget.querySelectorAll('input').forEach((input) => {
+            // The hidden <select> of a list with search too: it is what sends the choices.
+            this.inputTarget.querySelectorAll('input, select').forEach((input) => {
                 input.disabled = noValue;
             });
         }
