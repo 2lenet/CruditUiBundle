@@ -102,26 +102,42 @@ class FilterTest extends TestCase
         self::assertSame('datetime-local', $datetime->querySelector('input#f-value')?->getAttribute('type'));
     }
 
-    public function testAChoiceIsAListOfCheckboxes(): void
+    public function testAChoiceIsAListWithSearch(): void
     {
         $field = $this->element("<twig:LleCruditUi:Filter:Field id=\"f\" name=\"filter_status\" label=\"Status\" type=\"choice\" value=\"planned,done\" :choices=\"[{value: 'draft', label: 'Draft'}, {value: 'planned', label: 'Planned'}, {value: 'done', label: 'Done'}]\" />", '.crudit-ui-filter-field');
 
-        self::assertNotNull($field->querySelector('fieldset > legend'));
-        $checked = [];
-        foreach ($field->querySelectorAll('input[type=checkbox][name="filter_status_value[]"]') as $box) {
-            $checked[(string) $box->getAttribute('value')] = $box->hasAttribute('checked');
+        self::assertNull($field->querySelector('fieldset'), 'one input, named by its label');
+        self::assertSame('f-value', $field->querySelector('label.crudit-ui-filter-field__label')?->getAttribute('for'));
+        self::assertSame('combobox', $field->querySelector('input#f-value')?->getAttribute('role'));
+        self::assertNull($field->querySelector('input[type=checkbox]'));
+        $select = $field->querySelector('.crudit-ui-filter-field__combobox select[name="filter_status_value[]"][multiple]');
+        self::assertNotNull($select, 'the form sends an array, as before');
+        $selected = [];
+        foreach ($select->querySelectorAll('option') as $option) {
+            $selected[(string) $option->getAttribute('value')] = $option->hasAttribute('selected');
         }
-        self::assertSame(['draft' => false, 'planned' => true, 'done' => true], $checked);
+        self::assertSame(['draft' => false, 'planned' => true, 'done' => true], $selected);
+        $tokens = [];
+        foreach ($field->querySelectorAll('.crudit-ui-combobox__token-label') as $token) {
+            $tokens[] = trim((string) $token->textContent);
+        }
+        self::assertSame(['Planned', 'Done'], $tokens, 'the chosen ones are tokens');
+        $initial = json_decode((string) $field->querySelector('.crudit-ui-combobox')?->getAttribute('data-2lenet--crudit-ui-bundle--combobox-initial-value'), true);
+        self::assertTrue(is_array($initial) && array_is_list($initial), 'the value initial is a list (a JSON object stops the controller)');
+        self::assertSame(['planned', 'done'], array_column($initial, 'value'));
 
         $list = $this->element("<twig:LleCruditUi:Filter:Field id=\"f\" name=\"s\" label=\"Status\" type=\"choice\" :value=\"['draft']\" :choices=\"[{value: 'draft', label: 'Draft'}]\" />", '.crudit-ui-filter-field');
-        self::assertTrue($list->querySelector('input[value=draft]')?->hasAttribute('checked'), 'a list of values works as well as a string');
+        self::assertTrue($list->querySelector('option[value=draft]')?->hasAttribute('selected'), 'a list of values works as well as a string');
     }
 
     public function testAChoiceIsDisabledByIsEmpty(): void
     {
         $field = $this->element("<twig:LleCruditUi:Filter:Field id=\"f\" name=\"s\" label=\"Status\" type=\"choice\" operator=\"isnull\" value=\"done\" :operators=\"" . self::OPERATORS . "\" :choices=\"[{value: 'done', label: 'Done'}]\" />", '.crudit-ui-filter-field');
 
-        self::assertTrue($field->querySelector('input[type=checkbox]')?->hasAttribute('disabled'));
+        self::assertTrue($field->querySelector('select[name="s_value[]"]')?->hasAttribute('disabled'), 'the value is not sent');
+        self::assertTrue($field->querySelector('input#f-value')?->hasAttribute('disabled'));
+        self::assertNull($field->querySelector('option[selected]'), 'nothing chosen under "is empty"');
+        self::assertNull($field->querySelector('.crudit-ui-combobox__token'));
     }
 
     public function testADateTimeWithSecondsAllowsThem(): void

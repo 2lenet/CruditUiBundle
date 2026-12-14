@@ -184,7 +184,8 @@ export default class extends Controller {
     // Typing in a field of the bar (the search, the text or number of a main filter) sends after a pause. The boxes,
     // the radios and the dates send when they change.
     typed(event) {
-        if (!this.restoring && !this.inPanel(event.target) && this.isTyped(event.target)) {
+        // Not the text of a list with search (no name): it only filters its choices, which send when one is chosen.
+        if (!this.restoring && !this.inPanel(event.target) && this.isTyped(event.target) && event.target.name !== '') {
             this.schedule(SEARCH_DELAY);
         }
     }
@@ -192,7 +193,8 @@ export default class extends Controller {
     // Enter in a field sends the form at once, whether the field is in the bar or in the panel (the browser would
     // choose the first submit button of the form, which is hidden in a closed panel).
     keydown(event) {
-        if (event.key === 'Enter' && this.isTyped(event.target)) {
+        // Enter that chose an option of a list with search (its controller prevented it) does not send.
+        if (event.key === 'Enter' && this.isTyped(event.target) && !event.defaultPrevented) {
             event.preventDefault();
             this.schedule(0, {apply: this.inPanel(event.target)});
         }
@@ -244,7 +246,8 @@ export default class extends Controller {
             if (field === keep) {
                 return;
             }
-            const own = Array.from(field.querySelectorAll('input, select, textarea')).filter((input) => !input.disabled);
+            // Not a field without a name (the text of a list with search): the form does not send it.
+            const own = Array.from(field.querySelectorAll('input, select, textarea')).filter((input) => !input.disabled && input.name !== '');
             if (own.some((input) => this.modified(input))) {
                 inputs.push(...own);
             }

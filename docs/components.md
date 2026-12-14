@@ -989,7 +989,9 @@ it has the minus key, a negative bound can be typed on a phone (`inputmode="deci
 
 `Filter:Operator` props: `name`, `label`, `operators`, `current`, `id`. It is a `Dropdown` of radio buttons, used by the field.
 
-A `choice` is a list of checkboxes (`<name>_value[]`) that scrolls when it is long; `value` is the list of the chosen values, or a
+A `choice` is a list with search (`form/_combobox.html.twig`, controller `combobox` to enable, see *Forms*): the chosen
+values in tokens, the choices filtered in the page as the user types, sent by its hidden `<select multiple name="<name>_value[]">`;
+under an "is empty" condition it is drawn with nothing chosen and disabled. `value` is the list of the chosen values, or a
 string separated by commas (the format the 1.x of Crudit stores). **The form sends an array**: `FilterState` accepts it in
 CruditBundle (lot 3.1.e). A `period` is a `Filter:Period` (below); it needs the script to edit the dates, but the dates are sent
 by the form even when its panel is closed.
@@ -1000,7 +1002,7 @@ next month and this year by default, from the Twig function `ui_period_presets()
 two dates and the hidden field `<name>_preset` (emptied when a date is typed), the summary of the button follows them; event `2lenet--crudit-ui-bundle--filter-period:change` (`detail.start`, `detail.end`, `detail.chosen`: true for a ready-made period, false for a date typed).
 
 Controller `filter-field`: keeps the pictogram and the name of the button in step with the choice; an `isnull` / `isnotnull`
-kind of condition (`noValue: true`) replaces the input by the label of the condition and **disables** the input, so the old
+kind of condition (`noValue: true`) replaces the input by the label of the condition and **disables** the inputs and the `<select>` of a list with search, so the old
 value is not sent. Event `2lenet--crudit-ui-bundle--filter-field:operator` (`detail.value`, `detail.noValue`).
 
 Accessibility: the label is tied to the input by `for` (a `fieldset` and `legend` for a range or a boolean); the button of the

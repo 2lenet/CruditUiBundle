@@ -4,7 +4,7 @@
  # filters: `<name>_op`, `<name>_value`, and `<name>_to` for a range (the names of the 1.x of Crudit).
  #
  # Props: name (required: prefix of the names), label (required), type ('text', 'number', 'range', 'boolean', 'date',
- # 'datetime', 'period', 'choice'; 'text'), choices (of a 'choice': list of {value, label}), operators ({value, label, icon, noValue}; none: no condition), operator (the current value),
+ # 'datetime', 'period', 'choice'; 'text'), choices (of a 'choice', shown in a list with search: list of {value, label}), operators ({value, label, icon, noValue}; none: no condition), operator (the current value),
  # value (of a 'choice': the chosen values, a list or a string separated by commas), to (second bound of a range or
  # of a period), preset (of a period: the name of the ready-made period chosen, "this_month", sent as `<name>_preset`), unit (after the input), placeholder, id (base of the ids, random otherwise), inline (of a 'period': the dates shown directly, for a field that
  # is already in a menu: a main filter of the bar).
@@ -12,7 +12,8 @@
  #}
 {% props name, label, type = 'text', operators = [], operator = null, value = null, to = null, preset = null, choices = [], unit = null, placeholder = null, id = null, inline = false %}
 {%- set base = id ?? ('crudit-ui-filter-' ~ random()) -%}
-{%- set group = type in ['range', 'boolean', 'period', 'choice'] -%}
+{#- A 'choice' is one input (the list with search), named by a <label>; the others are groups. -#}
+{%- set group = type in ['range', 'boolean', 'period'] -%}
 {%- set chosenValues = type == 'choice' ? (value is iterable ? value : (value ? value|split(',') : [])) : [] -%}
 {%- set chosen = operator ?? (operators ? (operators|first).value : null) -%}
 {%- set selected = operators|filter(candidate => candidate.value == chosen)|first ?: null -%}
@@ -46,16 +47,20 @@
             {%- elseif type == 'period' -%}
                 <twig:LleCruditUi:Filter:Period id="{{ base }}-period" :name="name" :label="label" :value="value" :to="to" :preset="preset" :inline="inline" :disabled="noValue" />
             {%- elseif type == 'choice' -%}
-                <ul class="crudit-ui-filter-field__choices">
-                    {% for choice in choices %}
-                        <li>
-                            <label class="crudit-ui-filter-field__choice">
-                                <input type="checkbox" name="{{ name }}_value[]" value="{{ choice.value }}"{{ choice.value in chosenValues ? ' checked' : '' }}{{ noValue ? ' disabled' : '' }}>
-                                <span>{{ choice.label }}</span>
-                            </label>
-                        </li>
-                    {% endfor %}
-                </ul>
+                {#- A list with search (form/_combobox.html.twig): the chosen ones in tokens, sent by its hidden
+                 # <select multiple name="<name>_value[]">. An "is empty" condition sends
+                 # no value: nothing chosen, and the list is disabled (the controller filter-field switches it). `selected` goes
+                 # through reduce to be a list: filter keeps the keys, and the value initial of the controller would be an object. -#}
+                {{- include('@LleCruditUi/form/_combobox.html.twig', {
+                    id: base ~ '-value',
+                    name: name ~ '_value[]',
+                    label: label,
+                    multiple: true,
+                    disabled: noValue,
+                    class: 'crudit-ui-filter-field__combobox',
+                    options: choices,
+                    selected: noValue ? [] : choices|filter(choice => (choice.value ~ '') in chosenValues)|reduce((list, choice) => list|merge([choice]), []),
+                }, with_context: false) -}}
             {%- elseif type == 'boolean' -%}
                 <div class="crudit-ui-filter-field__segmented">
                     {% for option in [{value: 'all', label: 'crudit_ui.filter.all'}, {value: 'true', label: 'crudit_ui.filter.yes'}, {value: 'false', label: 'crudit_ui.filter.no'}] %}
