@@ -78,7 +78,8 @@ in place of Tom Select):
 
 - `div.crudit-ui-combobox` (`--invalid`, `--disabled`), with the controller `combobox`;
 - the choices made, `ul.crudit-ui-combobox__tokens` named "*Zones*: choices made", each `li.crudit-ui-combobox__token`
-  with a button *Remove …* (none when the field is disabled);
+  with a button *Remove …* (none when the field is disabled; a script that disables or enables the input is followed:
+  `--disabled` and the buttons come and go with it);
 - the input `input#<id>.crudit-ui-combobox__input`, `role="combobox"`, attached to `ul#<id>_listbox` (`role="listbox"`,
   `aria-multiselectable` with several answers), to the help and the error; `aria-required` instead of `required`;
   the placeholder of the field, else *Search…*;

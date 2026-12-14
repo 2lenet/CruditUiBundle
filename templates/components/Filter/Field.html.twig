@@ -48,9 +48,9 @@
                 <twig:LleCruditUi:Filter:Period id="{{ base }}-period" :name="name" :label="label" :value="value" :to="to" :preset="preset" :inline="inline" :disabled="noValue" />
             {%- elseif type == 'choice' -%}
                 {#- A list with search (form/_combobox.html.twig): the chosen ones in tokens, sent by its hidden
-                 # <select multiple name="<name>_value[]">. An "is empty" condition sends
-                 # no value: nothing chosen, and the list is disabled (the controller filter-field switches it). `selected` goes
-                 # through reduce to be a list: filter keeps the keys, and the value initial of the controller would be an object. -#}
+                 # <select multiple name="<name>_value[]">. An "is empty" condition sends no value: the list is
+                 # disabled (the controller filter-field switches it), its tokens kept without their button, and given
+                 # back with it when the condition is "in" again. -#}
                 {{- include('@LleCruditUi/form/_combobox.html.twig', {
                     id: base ~ '-value',
                     name: name ~ '_value[]',
@@ -59,7 +59,7 @@
                     disabled: noValue,
                     class: 'crudit-ui-filter-field__combobox',
                     options: choices,
-                    selected: noValue ? [] : choices|filter(choice => (choice.value ~ '') in chosenValues)|reduce((list, choice) => list|merge([choice]), []),
+                    selected: choices|filter(choice => (choice.value ~ '') in chosenValues),
                 }, with_context: false) -}}
             {%- elseif type == 'boolean' -%}
                 <div class="crudit-ui-filter-field__segmented">

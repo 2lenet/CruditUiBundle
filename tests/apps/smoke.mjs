@@ -2309,6 +2309,24 @@ try {
     await page.keyboard.press('Enter');
     assert.deepEqual(await choiceValues(), ['planned', 'in_progress', 'done'], 'filter: a choice taken in the list with search is sent');
     await page.keyboard.press('Escape');
+    // Shown with "is empty", then "in": the list with search is usable again, and looks it (not the look of a disabled
+    // field), with the choice of the page given back, which can be removed again.
+    const emptyChoice = '.crudit-ui-filter-field:has(#kit-filter-choice-empty-value)';
+    const emptyChoiceState = () => page.$eval(emptyChoice, (field) => {
+        const root = field.querySelector('.crudit-ui-combobox');
+        return [
+            root.classList.contains('crudit-ui-combobox--disabled'),
+            getComputedStyle(root.querySelector('.crudit-ui-combobox__field')).cursor,
+            field.querySelector('.crudit-ui-combobox__input').disabled,
+            [...field.querySelectorAll('.crudit-ui-combobox__token')].map((token) => [token.dataset.value, token.querySelector('.crudit-ui-combobox__remove') !== null]),
+            [...new FormData(field.closest('form')).getAll('filter_visit_priority_value[]')],
+        ];
+    });
+    assert.deepEqual(await emptyChoiceState(), [true, 'not-allowed', true, [['high', false]], []], 'filter: a choice shown with "is empty" is disabled, its choice kept');
+    await page.$eval('#kit-filter-choice-empty-operator', (operator) => operator.scrollIntoView({block: 'center'}));
+    await page.click('#kit-filter-choice-empty-operator button[aria-expanded]');
+    await page.click('#kit-filter-choice-empty-operator label:has(input[value="in"])');
+    assert.deepEqual(await emptyChoiceState(), [false, 'text', false, [['high', true]], ['high']], 'filter: "is empty" then "in": the list with search is back, its choice too');
 
     // Filter:Bar: the panel opens in the page from md (not modal), the search and the main filters send at once, a chip
     // empties its filter, the panel is a modal side panel on a phone where the main filters moved into it. The form is
@@ -2454,8 +2472,18 @@ try {
     // A choice of the panel (the main Status, on a phone) is a draft: its tokens follow the choices put back.
     await openBarPage(360, 800);
     await page.click(barToggle);
-    await new Promise((resolve) => setTimeout(resolve, 400));
-    await page.click('#kit-bar-panel [data-filter-id="status"] .crudit-ui-combobox__token[data-value="done"] .crudit-ui-combobox__remove');
+    // The side panel slides in: the button of the token is clicked once it is in the open panel and still.
+    const doneRemove = '#kit-bar-panel [data-filter-id="status"] .crudit-ui-combobox__token[data-value="done"] .crudit-ui-combobox__remove';
+    await page.waitForFunction((selector) => {
+        const panel = document.querySelector('#kit-bar-panel');
+        const button = document.querySelector(selector);
+        if (!panel.open || !button || panel.getAnimations({subtree: true}).some((animation) => animation.playState === 'running')) {
+            return false;
+        }
+        const box = button.getBoundingClientRect();
+        return box.width > 0 && box.height > 0;
+    }, {timeout: 3000}, doneRemove);
+    await page.click(doneRemove);
     // The focus is back in the list with search, open: Escape closes the list, then the panel.
     await page.keyboard.press('Escape');
     await page.keyboard.press('Escape');

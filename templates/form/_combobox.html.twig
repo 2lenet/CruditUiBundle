@@ -17,7 +17,8 @@
 {%- set url = url|default(null) -%}
 {%- set multiple = multiple|default(false) -%}
 {%- set disabled = disabled|default(false) -%}
-{%- set selected = selected|default([]) -%}
+{#- A list from 0, whatever its keys (a list given through filter keeps them): its JSON is an array, not an object -#}
+{%- set selected = []|merge(selected|default([])) -%}
 {%- set separator = separator|default(',') -%}
 {%- set attr = attr|default({}) -%}
 {%- if attr.placeholder is not defined %}{% set attr = attr|merge({placeholder: 'crudit_ui.combobox.placeholder'|trans({}, domain)}) %}{% endif -%}

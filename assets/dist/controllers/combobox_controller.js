@@ -39,6 +39,9 @@ const SHOWN = 50;
  * - Announced in a live region: the count of choices (after 600 ms), no choice, an error, a choice added or removed.
  *
  * - A script that sets the options of the hidden <select> dispatches "input" on it: the tokens are drawn again.
+ * - A script that disables or enables the input (a filter "is empty", then "in") is followed: the class
+ *   crudit-ui-combobox--disabled of the root and the buttons of the tokens (none while disabled) follow its state.
+ *
  * Events: "change" ({values}) on the element, "change" (bubbles) on the hidden field.
  */
 export default class extends Controller {
@@ -115,6 +118,10 @@ export default class extends Controller {
             }
         };
 
+        // The input disabled or enabled by a script: the look of the field and the buttons of the tokens follow.
+        this.disabledObserver = new MutationObserver(() => this.disabledChanged());
+        this.disabledObserver.observe(this.inputTarget, { attributes: true, attributeFilter: ['disabled'] });
+
         this.form = this.element.closest('form');
         this.form?.addEventListener('reset', this.onReset);
         this.element.addEventListener('focusout', this.onFocusOut);
@@ -129,12 +136,26 @@ export default class extends Controller {
     disconnect() {
         this.form?.removeEventListener('reset', this.onReset);
         this.element.removeEventListener('focusout', this.onFocusOut);
-        this.valueTarget.removeEventListener('input', this.onExternalInput);
+        if (this.valueTarget instanceof HTMLSelectElement) {
+            this.valueTarget.removeEventListener('input', this.onExternalInput);
+        }
+        this.disabledObserver.disconnect();
         document.removeEventListener('turbo:before-cache', this.onBeforeCache);
         window.clearTimeout(this.debounce);
         window.clearTimeout(this.announce);
         this.request?.abort();
         this.unfollow();
+    }
+
+    // The input was disabled or enabled (by a script): the root says it, the tokens get or lose their button, a list
+    // open on a field now disabled closes.
+    disabledChanged() {
+        const disabled = this.inputTarget.disabled;
+        this.element.classList.toggle('crudit-ui-combobox--disabled', disabled);
+        if (disabled) {
+            this.close();
+        }
+        this.renderTokens();
     }
 
     // A click in the field, outside the input and the buttons: the input takes the focus.

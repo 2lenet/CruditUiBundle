@@ -252,11 +252,6 @@
             outline: none;
         }
     }
-
-    // Disabled only under an "is empty" condition, where the input is hidden: no look of its own when it comes back.
-    &.crudit-ui-combobox--disabled .crudit-ui-combobox__field {
-        background-color: transparent;
-    }
 }
 
 // Period (Filter:Period): the summary in the frame, the dates and the ready-made periods in the panel.

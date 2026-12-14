@@ -991,7 +991,8 @@ it has the minus key, a negative bound can be typed on a phone (`inputmode="deci
 
 A `choice` is a list with search (`form/_combobox.html.twig`, controller `combobox` to enable, see *Forms*): the chosen
 values in tokens, the choices filtered in the page as the user types, sent by its hidden `<select multiple name="<name>_value[]">`;
-under an "is empty" condition it is drawn with nothing chosen and disabled. `value` is the list of the chosen values, or a
+under an "is empty" condition it is disabled, its chosen values kept in tokens without their button (not sent), and
+given back when the condition is "in" again. `value` is the list of the chosen values, or a
 string separated by commas (the format the 1.x of Crudit stores). **The form sends an array**: `FilterState` accepts it in
 CruditBundle (lot 3.1.e). A `period` is a `Filter:Period` (below); it needs the script to edit the dates, but the dates are sent
 by the form even when its panel is closed.

@@ -184,7 +184,8 @@ export default class extends Controller {
     // Typing in a field of the bar (the search, the text or number of a main filter) sends after a pause. The boxes,
     // the radios and the dates send when they change.
     typed(event) {
-        // Not the text of a list with search (no name): it only filters its choices, which send when one is chosen.
+        // Not a field without a name, which the form does not send: the text of a list with search only filters its
+        // choices, which send when one is chosen.
         if (!this.restoring && !this.inPanel(event.target) && this.isTyped(event.target) && event.target.name !== '') {
             this.schedule(SEARCH_DELAY);
         }

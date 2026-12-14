@@ -130,14 +130,27 @@ class FilterTest extends TestCase
         self::assertTrue($list->querySelector('option[value=draft]')?->hasAttribute('selected'), 'a list of values works as well as a string');
     }
 
+    public function testTheListWithSearchTakesChoicesWithKeys(): void
+    {
+        // Any caller may give a list filtered by filter (keys kept): the value initial is still a JSON array.
+        $root = $this->element("{{ include('@LleCruditUi/form/_combobox.html.twig', {id: 'c', name: 'c[]', label: 'C', multiple: true, options: [{value: 'a', label: 'A'}, {value: 'b', label: 'B'}], selected: {1: {value: 'b', label: 'B'}}}) }}", '.crudit-ui-combobox');
+
+        $initial = json_decode((string) $root->getAttribute('data-2lenet--crudit-ui-bundle--combobox-initial-value'), true);
+        self::assertSame([['value' => 'b', 'label' => 'B', 'disabled' => false]], $initial);
+        self::assertNotNull($root->querySelector('option[value=b][selected]'));
+    }
+
     public function testAChoiceIsDisabledByIsEmpty(): void
     {
         $field = $this->element("<twig:LleCruditUi:Filter:Field id=\"f\" name=\"s\" label=\"Status\" type=\"choice\" operator=\"isnull\" value=\"done\" :operators=\"" . self::OPERATORS . "\" :choices=\"[{value: 'done', label: 'Done'}]\" />", '.crudit-ui-filter-field');
 
         self::assertTrue($field->querySelector('select[name="s_value[]"]')?->hasAttribute('disabled'), 'the value is not sent');
         self::assertTrue($field->querySelector('input#f-value')?->hasAttribute('disabled'));
-        self::assertNull($field->querySelector('option[selected]'), 'nothing chosen under "is empty"');
-        self::assertNull($field->querySelector('.crudit-ui-combobox__token'));
+        self::assertStringContainsString('crudit-ui-combobox--disabled', (string) $field->querySelector('.crudit-ui-combobox')?->getAttribute('class'));
+        // Kept, given back when the condition is "in" again: a token without its button, an option of a disabled <select>
+        self::assertNotNull($field->querySelector('option[value=done][selected]'), 'the choice is kept under "is empty"');
+        self::assertNotNull($field->querySelector('.crudit-ui-combobox__token[data-value=done]'));
+        self::assertNull($field->querySelector('.crudit-ui-combobox__remove'), 'no button while disabled');
     }
 
     public function testADateTimeWithSecondsAllowsThem(): void
