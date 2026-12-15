@@ -26,6 +26,8 @@ import { Controller } from '@hotwired/stimulus';
  *   restores what was typed: the draft is still unsaved, so still guarded.
  * - **Sending** is never a leaving: the warning is lifted when the form is sent (not if a listener cancels the sending, nor
  *   if Turbo gets an answer that keeps the page: an invalid form sent back).
+ * - **Discarding** the changes ("Discard changes" of the bar, event `crudit-ui:form-discard`, detail {form}) is not a
+ *   leaving either: the page is loaded again without the dialog nor the warning of the browser.
  *
  * A page restored from the cache of the browser starts from the values it shows (they become the starting point). A page
  * restored by Turbo does too, unless the snapshot says the form was modified (see above).
@@ -66,6 +68,13 @@ export default class extends Controller {
         this.listen(document, 'pointerdown', () => { this.confirmed = false; }, true);
         this.listen(document, 'turbo:before-cache', () => this.cache());
         this.listen(document, 'turbo:before-visit', (event) => this.visit(event));
+        // "Discard changes" of the bar (Form:Actions, reset): the changes are dropped on purpose, the page is loaded again
+        // without asking.
+        this.listen(document, 'crudit-ui:form-discard', (event) => {
+            if (event.detail?.form === this.form.id) {
+                this.confirmed = true;
+            }
+        });
         this.listen(window, 'beforeunload', (event) => this.unload(event));
         this.listen(window, 'pageshow', (event) => { if (event.persisted) { this.rebase(); } });
         this.listen(window, 'load', () => { if (!this.touched) { this.rebase(); } });

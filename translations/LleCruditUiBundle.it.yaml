@@ -234,6 +234,10 @@ crudit_ui:
             save: "Salva"
             dirty: "Modifiche non salvate"
             clean: "Nessuna modifica"
+            reset: "Annulla le modifiche"
+            reset_short: "Annulla"
+            nothing: "Niente da salvare: nessuna modifica"
+            discarded: "Modifiche annullate"
         summary:
             one: "Un errore impedisce il salvataggio"
             many: "%count% errori impediscono il salvataggio"

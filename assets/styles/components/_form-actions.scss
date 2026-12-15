@@ -63,6 +63,27 @@
     &[data-dirty='true'] &__dot {
         background-color: var(--c-warning-border);
     }
+
+    // "Discard changes" (prop reset): the short label on a phone, the full one stays its accessible name (aria-label).
+    &__short {
+        display: none;
+    }
+
+    @include media('<sm') {
+        &__long {
+            display: none;
+        }
+
+        &__short {
+            display: inline;
+        }
+
+        // The status on its own line, then Discard and Save side by side, sharing the width
+        &--reset &__cancel,
+        &--reset &__save {
+            flex: 1;
+        }
+    }
 }
 
 // Form:ErrorSummary (component Form:ErrorSummary, controller error-summary). Same as `.error-summary` of the mockup.

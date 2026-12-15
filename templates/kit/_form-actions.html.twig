@@ -53,3 +53,23 @@
 <form id="kit-fa-plain" novalidate></form>
 <twig:LleCruditUi:Form:Actions form="kit-fa-plain" cancelHref="#kit-form-actions" :sticky="false" :status="false" :guard="false"/>
 <twig:LleCruditUi:Form:Actions form="kit-fa-plain" cancelHref="#kit-form-actions" cancelLabel="Back" :sticky="false" :status="false" :saveHidden="true" :guard="false"/>
+
+<h3 class="crudit-ui-kit__subtitle">The bar of a record that is its own form (reset, disableWhenClean, shortcut): without changes, « Discard changes » and Save are aria-disabled and say « Nothing to save »; Ctrl+S (⌘+S) saves; « Discard changes » loads the page again without the dialog, then says « Changes discarded »</h3>
+<form id="kit-fa-record" method="get" action="/crudit-ui/kit#kit-form-actions" {% for name, value in ui_form_attr() %}{{ name }}="{{ value }}" {% endfor %}>
+    <input type="hidden" name="saved" value="record">
+    <div class="crudit-ui-field">
+        <div class="crudit-ui-field__label-row"><label for="kit-fa-record-subject" class="crudit-ui-label">Subject</label></div>
+        <input type="text" id="kit-fa-record-subject" name="subject" class="crudit-ui-input" value="Yearly check of the boiler">
+    </div>
+</form>
+<twig:LleCruditUi:Form:Actions form="kit-fa-record" cancelHref="/crudit-ui/kit#kit-form-actions" :sticky="false" :dirty="false" :reset="true" :disableWhenClean="true" :shortcut="true" subject="the visit V-0412"/>
+
+<h3 class="crudit-ui-kit__subtitle">The same bar on a form without guard (ui_form_attr({guard: false})): nothing says the changes, so « Discard changes » and Save stay usable; « Discard changes » without changes says nothing once the page is loaded again</h3>
+<form id="kit-fa-noguard" method="get" action="/crudit-ui/kit#kit-form-actions" {% for name, value in ui_form_attr({guard: false}) %}{{ name }}="{{ value }}" {% endfor %}>
+    <input type="hidden" name="saved" value="noguard">
+    <div class="crudit-ui-field">
+        <div class="crudit-ui-field__label-row"><label for="kit-fa-noguard-subject" class="crudit-ui-label">Subject</label></div>
+        <input type="text" id="kit-fa-noguard-subject" name="subject" class="crudit-ui-input" value="Visit without guard">
+    </div>
+</form>
+<twig:LleCruditUi:Form:Actions form="kit-fa-noguard" cancelHref="/crudit-ui/kit#kit-form-actions" :sticky="false" :status="false" :dirty="false" :reset="true" :disableWhenClean="true" :guard="false"/>

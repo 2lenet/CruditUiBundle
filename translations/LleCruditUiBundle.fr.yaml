@@ -234,6 +234,10 @@ crudit_ui:
             save: "Enregistrer"
             dirty: "Modifications non enregistrées"
             clean: "Aucune modification"
+            reset: "Annuler les modifications"
+            reset_short: "Annuler"
+            nothing: "Rien à enregistrer : aucune modification"
+            discarded: "Modifications annulées"
         summary:
             one: "Une erreur empêche l'enregistrement"
             many: "%count% erreurs empêchent l'enregistrement"
