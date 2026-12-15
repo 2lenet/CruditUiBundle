@@ -2782,6 +2782,54 @@ try {
         ]);
         assert.deepEqual(sending, {sent: 1, busy: 'true'}, 'record: Ctrl S while the form is sent sends nothing more');
 
+        // A bar connected after the guard (replaced on its own, a controller loaded lazily): it takes the state the guard
+        // wrote on the form, not the one of the server. A new bar as the server draws it: clean, buttons usable.
+        await form.goto(new URL('crudit-ui/kit', url).href, {waitUntil: 'networkidle0'});
+        await form.click('#kit-fa-record-subject');
+        await form.fill('#kit-fa-record-subject', 'Yearly check of the boiler and the tank');
+        await form.waitForFunction(() => document.querySelector('#kit-fa-record').dataset.formDirty === 'true', {timeout: 3000});
+        await form.evaluate((record) => {
+            const bar = document.querySelector(record);
+            const fresh = bar.cloneNode(true);
+            fresh.dataset.dirty = 'false';
+            fresh.querySelectorAll('[aria-disabled]').forEach((button) => button.removeAttribute('aria-disabled'));
+            bar.replaceWith(fresh);
+        }, record);
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        assert.deepEqual(await form.evaluate((record) => {
+            const bar = document.querySelector(record);
+            return [bar.dataset.dirty, bar.querySelector('.crudit-ui-form-actions__save').getAttribute('aria-disabled')];
+        }, record), ['true', null], 'record: a bar connected after a change takes the state of the guard (Save usable)');
+        const [replaced] = await Promise.all([
+            form.evaluate(() => {
+                let sent = 0;
+                document.querySelector('#kit-fa-record').addEventListener('submit', () => sent++);
+                document.querySelector('#kit-fa-record-subject').dispatchEvent(new KeyboardEvent('keydown', {key: 's', code: 'KeyS', ctrlKey: true, bubbles: true, cancelable: true}));
+                return sent;
+            }),
+            form.waitForNavigation({waitUntil: 'networkidle0'}),
+        ]);
+        assert.equal(replaced, 1, 'record: Ctrl S sends the form from a bar connected after a change');
+
+        // Without Save (saveHidden: nothing to save), Ctrl S sends nothing, and the page is not saved by the browser.
+        await form.goto(new URL('crudit-ui/kit', url).href, {waitUntil: 'networkidle0'});
+        await form.click('#kit-fa-record-subject');
+        await form.fill('#kit-fa-record-subject', 'Yearly check of the boiler and the tank');
+        await form.waitForFunction(() => document.querySelector('#kit-fa-record').dataset.formDirty === 'true', {timeout: 3000});
+        assert.deepEqual(await form.evaluate((record) => new Promise((resolve) => {
+            document.querySelector(`${record} .crudit-ui-form-actions__save`).remove();
+            requestAnimationFrame(() => {
+                let sent = 0;
+                document.querySelector('#kit-fa-record').addEventListener('submit', (event) => {
+                    sent++;
+                    event.preventDefault();
+                });
+                const key = new KeyboardEvent('keydown', {key: 's', code: 'KeyS', ctrlKey: true, bubbles: true, cancelable: true});
+                document.querySelector('#kit-fa-record-subject').dispatchEvent(key);
+                resolve({sent, prevented: key.defaultPrevented});
+            });
+        }), record), {sent: 0, prevented: true}, 'record: without Save, Ctrl S sends nothing');
+
         // The flag of "Changes discarded": said only by its page and soon after; a Turbo preview leaves it to the page.
         await form.goto(new URL('crudit-ui/kit', url).href, {waitUntil: 'networkidle0'});
         const flag = (data) => form.evaluate((data) => sessionStorage.setItem('crudit-ui-form-discarded:kit-fa-record', JSON.stringify(data)), data);

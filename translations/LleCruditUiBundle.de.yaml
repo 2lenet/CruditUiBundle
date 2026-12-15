@@ -234,7 +234,7 @@ crudit_ui:
             save: "Speichern"
             dirty: "Nicht gespeicherte Änderungen"
             clean: "Keine Änderungen"
-            reset: "Änderungen verwerfen"
+            reset: "Verwerfen (Änderungen)"
             reset_short: "Verwerfen"
             nothing: "Nichts zu speichern: keine Änderungen"
             discarded: "Änderungen verworfen"

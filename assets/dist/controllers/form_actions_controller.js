@@ -3,7 +3,7 @@ import { Controller } from '@hotwired/stimulus';
 // The key of the "Changes discarded" to say once the record is loaded again (sessionStorage, by form): the page and
 // the time of the discard, said only by that page and soon after (a visit that failed leaves it behind).
 const DISCARDED = 'crudit-ui-form-discarded:';
-const DISCARDED_FOR = 10000;
+const DISCARDED_FOR = 30000;
 const GUARD = '2lenet--crudit-ui-bundle--form-guard';
 
 /*
@@ -27,7 +27,7 @@ const GUARD = '2lenet--crudit-ui-bundle--form-guard';
  *   they are.
  * - shortcut: Ctrl+S or ⌘+S saves the form from anywhere in the page (requestSubmit with the button Save, so its name
  *   and the checks of the browser apply), instead of saving the page in the browser. Not while Save refuses a click
- *   (nothing to save, already sending), nor a key held down, nor under a modal dialog, nor a key already handled
+ *   (nothing to save, already sending), nor without Save (saveHidden: nothing is sent), nor a key held down, nor under a modal dialog, nor a key already handled
  *   (an editor, another bar). The S of a non-Latin keyboard (ы, σ, س) is its physical key.
  */
 export default class extends Controller {
@@ -44,12 +44,19 @@ export default class extends Controller {
     };
 
     connect() {
-        // The state of the server until the guard says it: a form sent back with its errors is dirty.
-        this.dirty = this.element.dataset.dirty === 'true';
+        // The state the guard wrote on the form (at once, before its event): a bar connected later (replaced on its own,
+        // a controller loaded lazily) does not hear that event again. Else the state of the server until the guard says
+        // it: a form sent back with its errors is dirty.
+        const known = this.form?.dataset.formDirty;
+        this.dirty = (known ?? this.element.dataset.dirty) === 'true';
         // Without a guard, nothing says the changes: the buttons are never disabled.
         this.guarded = this.form?.matches(`[data-controller~="${GUARD}"]`) ?? false;
         this.disables = this.disableWhenCleanValue && this.guarded;
-        this.disable();
+        if (known === undefined) {
+            this.disable();
+        } else {
+            this.state(this.dirty);
+        }
         this.listener = (event) => this.update(event);
         document.addEventListener('crudit-ui:form-dirty', this.listener);
         if (this.shortcutValue) {
@@ -87,7 +94,12 @@ export default class extends Controller {
         if (detail.form !== this.formValue) {
             return;
         }
-        this.dirty = Boolean(detail.dirty);
+        this.state(Boolean(detail.dirty));
+    }
+
+    // The state of the guard: the root, the status and the buttons follow.
+    state(dirty) {
+        this.dirty = dirty;
         this.element.dataset.dirty = this.dirty ? 'true' : 'false';
         if (this.hasStatusTarget) {
             this.textTarget.textContent = this.dirty ? this.dirtyTextValue : this.cleanTextValue;
@@ -102,6 +114,10 @@ export default class extends Controller {
             return;
         }
         [...this.resetTargets, ...this.saveTargets].forEach((button) => {
+            // A button that sends the form: its aria-disabled is the one of the controller button, which stops a second send.
+            if (button.getAttribute('aria-busy') === 'true') {
+                return;
+            }
             if (this.dirty) {
                 button.removeAttribute('aria-disabled');
             } else {
@@ -173,6 +189,10 @@ export default class extends Controller {
         if (event.repeat || document.querySelector('dialog:modal') !== null) {
             return;
         }
+        // Without Save (saveHidden), there is nothing to save: the shortcut sends nothing.
+        if (!this.hasSaveTarget) {
+            return;
+        }
         if (this.clean) {
             this.say(this.nothingTextValue);
             return;
@@ -181,7 +201,7 @@ export default class extends Controller {
         if (this.hasSaveTarget && this.saveTarget.getAttribute('aria-disabled') === 'true') {
             return;
         }
-        form.requestSubmit(this.hasSaveTarget ? this.saveTarget : null);
+        form.requestSubmit(this.saveTarget);
     }
 
     sayDiscarded() {

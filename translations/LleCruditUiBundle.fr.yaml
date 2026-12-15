@@ -236,7 +236,7 @@ crudit_ui:
             clean: "Aucune modification"
             reset: "Annuler les modifications"
             reset_short: "Annuler"
-            nothing: "Rien à enregistrer : aucune modification"
+            nothing: "Rien à enregistrer : aucune modification"
             discarded: "Modifications annulées"
         summary:
             one: "Une erreur empêche l'enregistrement"

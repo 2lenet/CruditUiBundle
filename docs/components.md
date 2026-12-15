@@ -1128,17 +1128,19 @@ to save" are said in a polite live region of their own, apart from the status.
 
 `disableWhenClean` is applied by the controller, from the state of the guard of the form (`form-guard`, given by
 `ui_form_attr()`): the server renders the buttons usable. Without JavaScript the link loads the record and the buttons work,
-and look so; the buttons may show usable for an instant while the page loads. Without a guard (`ui_form_attr({guard: false})`),
+and look so; the buttons may show usable for an instant while the page loads. A bar that connects later (replaced on its
+own, or its controller loaded lazily by the project) takes the state the guard wrote on the form (`data-form-dirty`). Without a guard (`ui_form_attr({guard: false})`),
 nothing says the changes: `disableWhenClean` has no effect, the buttons stay usable. It disables Discard and Save only: "Save
 and create another" is offered when an element is created, not on a record, and the buttons of the block `after` are the
 project's.
 
 Ctrl+S sends the form with the button Save (`requestSubmit`): the checks of the browser and the name of the button apply;
 the page is never saved by the browser. It sends nothing while Save refuses a click (nothing to save, the form already
-sent), for a key held down, under a modal dialog (the form behind is not the one being typed in), nor for a key that a
+sent), without Save (`saveHidden`: nothing to save), for a key held down, under a modal dialog (the form behind is not the one being typed in), nor for a key that a
 script handled already (`event.defaultPrevented`: an editor that saves on its own, a second bar with `shortcut`). On a
 keyboard that types no Latin letter on that key (Russian, Greek, Arabic), the S is its physical key (`event.code`); on
-Dvorak or Bépo it stays the letter S. On a phone, the status on its own line, then Discard and Save side by side.
+Dvorak or Bépo it stays the letter S. The guard says a change at the next frame: a Ctrl+S in the same frame as a value set
+by a script (a paste or an autofill by script) may still say "Nothing to save". On a phone, the status on its own line, then Discard and Save side by side.
 
 **`Form:ErrorSummary`**: the errors of a form in one list at its top. `errors` is a list of `{message, target}` (`target`: the
 `id` of the field; without it the message is text only, for an error of the whole form). Nothing is rendered without an error.
