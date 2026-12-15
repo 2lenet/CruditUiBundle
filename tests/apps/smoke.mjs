@@ -2679,8 +2679,8 @@ try {
         // that there is nothing to save (Ctrl S too); Ctrl S saves; « Discard changes » loads the page without the dialog.
         await form.setViewport({width: 1280, height: 900});
         await form.goto(new URL('crudit-ui/kit', url).href, {waitUntil: 'networkidle0'});
-        const record = '.crudit-ui-form-actions--reset';
-        const announced = (text) => form.waitForFunction((text) => document.querySelector('.crudit-ui-form-actions--reset [aria-live][class*="visually-hidden"]').textContent === text, {timeout: 3000}, text);
+        const record = '[data-2lenet--crudit-ui-bundle--form-actions-form-value="kit-fa-record"]';
+        const announced = (text, bar = record) => form.waitForFunction(({text, bar}) => document.querySelector(`${bar} [aria-live][class*="visually-hidden"]`).textContent === text, {timeout: 3000}, {text, bar});
         const disabled = () => form.evaluate((record) => [...document.querySelectorAll(`${record} .crudit-ui-form-actions__cancel, ${record} .crudit-ui-form-actions__save`)].map((button) => button.getAttribute('aria-disabled')), record);
         await form.waitForFunction(() => document.querySelector('#kit-fa-record').dataset.formDirty === 'false', {timeout: 3000});
         assert.deepEqual(await disabled(), ['true', 'true'], 'record: without changes, Discard and Save are aria-disabled');
@@ -2711,6 +2711,119 @@ try {
         assert.equal(await form.evaluate(() => document.querySelector('#kit-fa-record-leave').open), false, 'record: Discard changes does not ask to leave');
         assert.equal(await form.$eval('#kit-fa-record-subject', (input) => input.value), 'Yearly check of the boiler', 'record: Discard changes gives back the values saved');
         await announced('Changes discarded');
+
+        // Review of 3.3.g. Enter in a field without changes: the implicit submission clicks Save, which sends nothing.
+        await form.focus('#kit-fa-record-subject');
+        await form.keyboard.press('Enter');
+        await announced('Nothing to save: no changes');
+        assert.equal(new URL(form.url()).searchParams.get('saved'), null, 'record: Enter without changes sends nothing');
+
+        // The shortcut, by keys dispatched as a browser does (counted by the submit event of the form, which is sent
+        // nowhere): a key held down, a key handled already (an editor), a modal dialog open, the keyboards.
+        const sends = (keys, before = '') => form.evaluate(async ({keys, before}) => {
+            const formElement = document.querySelector('#kit-fa-record');
+            let sent = 0;
+            const count = (event) => { sent++; event.preventDefault(); };
+            formElement.addEventListener('submit', count);
+            const handled = (event) => event.preventDefault();
+            if (before === 'handled') {
+                document.addEventListener('keydown', handled, {capture: true});
+            }
+            const results = [];
+            for (const init of keys) {
+                const event = new KeyboardEvent('keydown', {ctrlKey: true, bubbles: true, cancelable: true, ...init});
+                document.querySelector('#kit-fa-record-subject').dispatchEvent(event);
+                results.push(event.defaultPrevented);
+                // A key held down repeats at once; the others wait for Save to come back from a send cancelled here
+                if (!init.repeat) {
+                    await new Promise((resolve) => setTimeout(resolve, 50));
+                }
+            }
+            formElement.removeEventListener('submit', count);
+            document.removeEventListener('keydown', handled, {capture: true});
+            return {sent, prevented: results};
+        }, {keys, before});
+        await form.fill('#kit-fa-record-subject', 'Yearly check of the boiler and the tank');
+        await form.waitForFunction(() => document.querySelector('#kit-fa-record').dataset.formDirty === 'true', {timeout: 3000});
+        assert.deepEqual(await sends([{key: 's', code: 'KeyS'}, {key: 's', code: 'KeyS', repeat: true}, {key: 's', code: 'KeyS', repeat: true}]), {sent: 1, prevented: [true, true, true]}, 'record: Ctrl S held down sends once, the page is never saved by the browser');
+        assert.deepEqual(await sends([{key: 'ы', code: 'KeyS'}, {key: 'σ', code: 'KeyS'}]), {sent: 2, prevented: [true, true]}, 'record: the S of a Russian or Greek keyboard is its physical key');
+        assert.deepEqual(await sends([{key: 'o', code: 'KeyS'}]), {sent: 0, prevented: [false]}, 'record: on Dvorak the key of the QWERTY S types o: not the shortcut');
+        assert.deepEqual((await sends([{key: 's', code: 'KeyS'}], 'handled')).sent, 0, 'record: a key handled already (an editor) is left to it');
+        await form.evaluate(() => document.querySelector('#kit-fa-record-leave').showModal());
+        assert.deepEqual(await sends([{key: 's', code: 'KeyS'}]), {sent: 0, prevented: [true]}, 'record: under a modal dialog the form behind is not sent');
+        await form.evaluate(() => document.querySelector('#kit-fa-record-leave').close());
+
+        // Ctrl S while the form is sent (Save in loading): one request only.
+        await form.setRequestInterception(true);
+        const requests = [];
+        let release;
+        const released = new Promise((resolve) => { release = resolve; });
+        const hold = async (request) => {
+            if (request.url().includes('saved=record')) {
+                requests.push(request.url());
+                await released;
+            }
+            request.continue();
+        };
+        form.on('request', hold);
+        await form.focus('#kit-fa-record-subject');
+        await form.keyboard.down('Control');
+        await form.keyboard.press('s');
+        await form.waitForFunction((record) => document.querySelector(`${record} .crudit-ui-form-actions__save`).getAttribute('aria-busy') === 'true', {timeout: 3000}, record);
+        await form.keyboard.press('s');
+        await form.keyboard.up('Control');
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        assert.equal(requests.length, 1, 'record: Ctrl S while the form is sent sends nothing more');
+        await Promise.all([form.waitForNavigation({waitUntil: 'networkidle0'}), Promise.resolve().then(release)]);
+        form.off('request', hold);
+        await form.setRequestInterception(false);
+
+        // The flag of "Changes discarded": said only by its page and soon after; a Turbo preview leaves it to the page.
+        await form.goto(new URL('crudit-ui/kit', url).href, {waitUntil: 'networkidle0'});
+        const flag = (data) => form.evaluate((data) => sessionStorage.setItem('crudit-ui-form-discarded:kit-fa-record', JSON.stringify(data)), data);
+        // The controller connected again: the bar taken out of the page and put back
+        const reconnect = () => form.evaluate((record) => {
+            const bar = document.querySelector(record);
+            const place = bar.nextSibling;
+            bar.remove();
+            place.parentNode.insertBefore(bar, place);
+        }, record);
+        const said = () => new Promise((resolve) => setTimeout(resolve, 300)).then(() => form.$eval(`${record} [aria-live][class*="visually-hidden"]`, (e) => e.textContent));
+        await flag({path: '/crudit-ui/kit', time: Date.now() - 60000});
+        await reconnect();
+        assert.equal(await said(), '', 'record: an old flag (a visit that failed) is not said');
+        await flag({path: '/crudit-ui/other', time: Date.now()});
+        await reconnect();
+        assert.equal(await said(), '', 'record: the flag of another page is not said');
+        await flag({path: '/crudit-ui/kit', time: Date.now()});
+        await form.evaluate(() => document.documentElement.setAttribute('data-turbo-preview', ''));
+        await reconnect();
+        assert.equal(await said(), '', 'record: a Turbo preview says nothing');
+        await form.evaluate(() => document.documentElement.removeAttribute('data-turbo-preview'));
+        await reconnect();
+        assert.equal(await said(), 'Changes discarded', 'record: the page itself says it');
+
+        // A page that morphs its refreshes (Turbo 8): "Discard changes" loads it by the browser, not by Turbo.visit
+        await form.evaluate(() => {
+            document.head.insertAdjacentHTML('beforeend', '<meta name="turbo-refresh-method" content="morph">');
+            window.Turbo ??= {};
+            window.Turbo.visit = () => sessionStorage.setItem('kit-turbo-visit', '1');
+        });
+        await form.click('#kit-fa-record-subject');
+        await form.fill('#kit-fa-record-subject', 'Yearly check of the boiler and the tank');
+        await form.waitForFunction(() => document.querySelector('#kit-fa-record').dataset.formDirty === 'true', {timeout: 3000});
+        await Promise.all([form.waitForNavigation({waitUntil: 'networkidle0'}), form.click(`${record} .crudit-ui-form-actions__cancel`)]);
+        assert.equal(await form.evaluate(() => sessionStorage.getItem('kit-turbo-visit')), null, 'record: a morphed refresh is not asked to Turbo');
+        assert.equal(await form.$eval('#kit-fa-record-subject', (input) => input.value), 'Yearly check of the boiler', 'record: loaded again by the browser');
+
+        // Without a guard on the form: nothing says the changes, the buttons stay usable; Discard without changes
+        // loads the page and says nothing.
+        const noGuard = '[data-2lenet--crudit-ui-bundle--form-actions-form-value="kit-fa-noguard"]';
+        assert.deepEqual(await form.$$eval(`${noGuard} .crudit-ui-form-actions__cancel, ${noGuard} .crudit-ui-form-actions__save`, (buttons) => buttons.map((button) => button.getAttribute('aria-disabled'))), [null, null], 'no guard: Discard and Save are usable');
+        await Promise.all([form.waitForNavigation({waitUntil: 'networkidle0'}), form.click(`${noGuard} .crudit-ui-form-actions__cancel`)]);
+        assert.equal(await said().then(() => form.$eval(`${noGuard} [aria-live][class*="visually-hidden"]`, (e) => e.textContent)), '', 'no guard: nothing discarded, nothing said');
+        await Promise.all([form.waitForNavigation({waitUntil: 'networkidle0'}), form.click(`${noGuard} .crudit-ui-form-actions__save`)]);
+        assert.equal(new URL(form.url()).searchParams.get('saved'), 'noguard', 'no guard: Save sends the form');
 
         // A phone: the short label, the full one stays the name.
         await form.setViewport({width: 360, height: 800});

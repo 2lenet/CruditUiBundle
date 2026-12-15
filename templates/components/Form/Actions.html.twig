@@ -17,7 +17,9 @@
  #   the form that the changes are dropped (no dialog), loads the page again and, once loaded, says "Changes discarded"
  #   (resetLabel, resetShortLabel: shown on a phone, the full label stays the accessible name);
  # - disableWhenClean: without changes, Discard and Save are aria-disabled (not disabled: the focus stays on the button
- #   after the saving); pressed, they only say that there is nothing to save. Without the script they stay usable;
+ #   after the saving); pressed, they only say that there is nothing to save. Put by the controller, only when the form
+ #   has a guard (ui_form_attr()): without the script, or without a guard, they stay usable and look so. "Save and
+ #   create another" and the block `after` are left as they are;
  # - shortcut: Ctrl+S (⌘+S) saves the form from anywhere in the page (aria-keyshortcuts on Save).
  # Block: after (more buttons, before Save). Contract: docs/components.md.
  #}
@@ -27,8 +29,6 @@
 {%- set defaults = {class: 'crudit-ui-form-actions' ~ (sticky ? ' crudit-ui-form-actions--sticky' : '') ~ (reset ? ' crudit-ui-form-actions--reset' : '')} -%}
 {#- The controller is needed by the status, and by the bar of a record (reset, disableWhenClean, shortcut) -#}
 {%- set controlled = status or reset or disableWhenClean or shortcut -%}
-{#- Without changes known (dirty null or false), the buttons of a clean form start disabled -#}
-{%- set clean = disableWhenClean and not dirty -%}
 {%- if controlled and not status -%}
     {%- set defaults = defaults|merge({
         'data-controller': controller,
@@ -68,7 +68,7 @@
             'aria-label': fullLabel,
             ('data-' ~ controller ~ '-target'): 'reset',
             'data-action': controller ~ '#discard',
-        }|merge(clean ? {'aria-disabled': 'true'} : {}) %}
+        } %}
         <twig:LleCruditUi:Button href="{{ cancelHref }}" class="crudit-ui-form-actions__cancel" {{ ...resetAttributes }}>
             <span class="crudit-ui-form-actions__long" aria-hidden="true">{{ fullLabel }}</span>
             <span class="crudit-ui-form-actions__short" aria-hidden="true">{{ resetShortLabel ?? 'crudit_ui.form.actions.reset_short'|trans(domain: domain) }}</span>
@@ -82,7 +82,6 @@
         {%- endif %}
         {%- block after %}{% endblock -%}
         {%- set saveAttributes = (controlled ? {('data-' ~ controller ~ '-target'): 'save'} : {})
-            |merge(clean ? {'aria-disabled': 'true'} : {})
             |merge(shortcut ? {'aria-keyshortcuts': 'Control+S Meta+S'} : {}) %}
         <twig:LleCruditUi:Button type="submit" form="{{ form }}" variant="primary" icon="save" class="crudit-ui-form-actions__save" {{ ...saveAttributes }}>{{ saveLabel ?? 'crudit_ui.form.actions.save'|trans(domain: domain) }}</twig:LleCruditUi:Button>
     {%- endif %}

@@ -63,3 +63,13 @@
     </div>
 </form>
 <twig:LleCruditUi:Form:Actions form="kit-fa-record" cancelHref="/crudit-ui/kit#kit-form-actions" :sticky="false" :dirty="false" :reset="true" :disableWhenClean="true" :shortcut="true" subject="the visit V-0412"/>
+
+<h3 class="crudit-ui-kit__subtitle">The same bar on a form without guard (ui_form_attr({guard: false})): nothing says the changes, so « Discard changes » and Save stay usable; « Discard changes » without changes says nothing once the page is loaded again</h3>
+<form id="kit-fa-noguard" method="get" action="/crudit-ui/kit#kit-form-actions" {% for name, value in ui_form_attr({guard: false}) %}{{ name }}="{{ value }}" {% endfor %}>
+    <input type="hidden" name="saved" value="noguard">
+    <div class="crudit-ui-field">
+        <div class="crudit-ui-field__label-row"><label for="kit-fa-noguard-subject" class="crudit-ui-label">Subject</label></div>
+        <input type="text" id="kit-fa-noguard-subject" name="subject" class="crudit-ui-input" value="Visit without guard">
+    </div>
+</form>
+<twig:LleCruditUi:Form:Actions form="kit-fa-noguard" cancelHref="/crudit-ui/kit#kit-form-actions" :sticky="false" :status="false" :dirty="false" :reset="true" :disableWhenClean="true" :guard="false"/>

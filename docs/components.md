@@ -1109,9 +1109,9 @@ the `<form>` in the DOM**: they are linked to it by their attribute `form`, so t
 | `saveHidden` | bool | `false` | a form with nothing to save: Cancel only |
 | `guard` | bool | `true` | the dialog of the controller `form-guard` (leave without saving?), `<form id>-leave` |
 | `subject` | string \| null | `null` | what the changes are made to ("the visit V-0412"); without it the dialog says "the form" |
-| `reset` | bool | `false` | Cancel becomes **"Discard changes"**, a link to `cancelHref` (the record itself): the record loaded again without the dialog, then "Changes discarded" is said |
+| `reset` | bool | `false` | Cancel becomes **"Discard changes"**, a link to `cancelHref` (the record itself): the record loaded again without the dialog, then "Changes discarded" is said if there were changes |
 | `resetLabel`, `resetShortLabel` | string \| null | Discard changes, Discard | the short label is shown on a phone; the full one stays the accessible name |
-| `disableWhenClean` | bool | `false` | without changes, Discard and Save are `aria-disabled` (not `disabled`: the focus stays on them) and only say "Nothing to save" |
+| `disableWhenClean` | bool | `false` | without changes, Discard and Save are `aria-disabled` (not `disabled`: the focus stays on them) and only say "Nothing to save". Needs the guard of the form (`ui_form_attr()`); "Save and create another" and the block `after` are not disabled |
 | `shortcut` | bool | `false` | **Ctrl+S / ⌘+S** saves the form from anywhere in the page (`aria-keyshortcuts` on Save) |
 
 Block: `after` (more buttons, before Save). The status is a polite live region: a dot **and** a text ("Unsaved changes" / "No
@@ -1120,12 +1120,25 @@ changes"), never the colour alone. The controller `form-actions` updates it on t
 
 **The bar of a record that is its own form** (lot 3.3.g of CruditBundle): `reset`, `disableWhenClean` and `shortcut`.
 "Discard changes" fires `crudit-ui:form-discard` (`detail.form`) on the form, so that `form-guard` lets the page go without
-the dialog nor the warning of the browser, then loads the page again (`Turbo.visit(…, {action: 'replace'})`, else the browser):
-the values saved come back in every field, the lists with search, collections and editors included. "Changes discarded",
-"Nothing to save" are said in a polite live region of their own, apart from the status. Without JavaScript, the link loads the
-record and the buttons are usable. Ctrl+S sends the form with the button Save (`requestSubmit`): the checks of the browser and
-the name of the button apply; with nothing to save, the page is not saved by the browser either. On a phone, the status on
-its own line, then Discard and Save side by side.
+the dialog nor the warning of the browser, then loads the page again (`Turbo.visit(…, {action: 'replace'})`, else the browser;
+the browser too when the page has `<meta name="turbo-refresh-method" content="morph">`: a morph would keep the controllers and
+what is typed in the field that has the focus): the values saved come back in every field, the lists with search, collections
+and editors included. "Changes discarded" (only if there were changes, and only by the page loaded, soon after) and "Nothing
+to save" are said in a polite live region of their own, apart from the status.
+
+`disableWhenClean` is applied by the controller, from the state of the guard of the form (`form-guard`, given by
+`ui_form_attr()`): the server renders the buttons usable. Without JavaScript the link loads the record and the buttons work,
+and look so; the buttons may show usable for an instant while the page loads. Without a guard (`ui_form_attr({guard: false})`),
+nothing says the changes: `disableWhenClean` has no effect, the buttons stay usable. It disables Discard and Save only: "Save
+and create another" is offered when an element is created, not on a record, and the buttons of the block `after` are the
+project's.
+
+Ctrl+S sends the form with the button Save (`requestSubmit`): the checks of the browser and the name of the button apply;
+the page is never saved by the browser. It sends nothing while Save refuses a click (nothing to save, the form already
+sent), for a key held down, under a modal dialog (the form behind is not the one being typed in), nor for a key that a
+script handled already (`event.defaultPrevented`: an editor that saves on its own, a second bar with `shortcut`). On a
+keyboard that types no Latin letter on that key (Russian, Greek, Arabic), the S is its physical key (`event.code`); on
+Dvorak or Bépo it stays the letter S. On a phone, the status on its own line, then Discard and Save side by side.
 
 **`Form:ErrorSummary`**: the errors of a form in one list at its top. `errors` is a list of `{message, target}` (`target`: the
 `id` of the field; without it the message is text only, for an error of the whole form). Nothing is rendered without an error.

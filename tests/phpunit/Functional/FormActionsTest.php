@@ -80,7 +80,7 @@ class FormActionsTest extends TestCase
         self::assertNull($root->getAttribute('data-controller'));
     }
 
-    public function testTheBarOfARecordHasDiscardChangesAndDisabledButtonsWithoutChanges(): void
+    public function testTheBarOfARecordHasDiscardChangesAndItsButtonsAreDisabledByTheController(): void
     {
         $root = $this->actions(':dirty="false" :reset="true" :disableWhenClean="true" :shortcut="true" :guard="false"');
 
@@ -95,10 +95,13 @@ class FormActionsTest extends TestCase
         self::assertSame('Discard changes', $discard->getAttribute('aria-label'), 'the full label stays the name on a phone');
         self::assertSame('Discard', trim((string) $discard->querySelector('.crudit-ui-form-actions__short')?->textContent));
         self::assertSame(self::ACTIONS . '#discard', $discard->getAttribute('data-action'));
-        self::assertSame('true', $discard->getAttribute('aria-disabled'));
+        self::assertSame('false', $root->getAttribute('data-dirty'), 'the state of the server, read by the controller');
+        self::assertSame('true', $root->getAttribute('data-' . self::ACTIONS . '-disable-when-clean-value'));
 
+        // Disabled by the controller only (with a guard on the form): without the script they work, and look so
         $save = $root->querySelector('button[type=submit]');
-        self::assertSame('true', $save?->getAttribute('aria-disabled'), 'aria-disabled, not disabled: the focus stays on it');
+        self::assertNull($root->querySelector('[aria-disabled]'), 'not by the server: without the script the buttons work');
+        self::assertNotNull($save);
         self::assertFalse($save->hasAttribute('disabled'));
         self::assertSame('Control+S Meta+S', $save->getAttribute('aria-keyshortcuts'));
 
