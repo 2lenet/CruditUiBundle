@@ -1263,6 +1263,12 @@ try {
     });
     // Placed once shown (it is not before: the transition of the opacity).
     await page.waitForFunction(() => getComputedStyle(document.querySelector('.crudit-ui-kit__tooltips .crudit-ui-tooltip-host:has(.crudit-ui-tooltip--floating) .crudit-ui-tooltip')).visibility === 'visible', {timeout: 2000});
+    // The focus may scroll the page to the host, and WebKit on a phone tells it late: the tooltip is placed again (the
+    // event of a scroll, then two frames) before its gap is measured, or the gap measured is the one before that scroll.
+    await page.evaluate(() => new Promise((resolve) => {
+        window.dispatchEvent(new Event('scroll'));
+        requestAnimationFrame(() => requestAnimationFrame(resolve));
+    }));
     const before = await gap();
     const scrolled = await page.evaluate(() => {
         const top = window.scrollY;
