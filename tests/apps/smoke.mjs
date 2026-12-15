@@ -2674,6 +2674,48 @@ try {
         await form.click(`${bar} button[type="submit"]:not([name])`);
         await form.waitForSelector(summary, {timeout: 3000});
         assert.equal(await form.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, 'form: the page scrolls sideways on a phone');
+
+        // The bar of a record that is its own form (3.3.g): without changes, Discard and Save are aria-disabled and only say
+        // that there is nothing to save (Ctrl S too); Ctrl S saves; « Discard changes » loads the page without the dialog.
+        await form.setViewport({width: 1280, height: 900});
+        await form.goto(new URL('crudit-ui/kit', url).href, {waitUntil: 'networkidle0'});
+        const record = '.crudit-ui-form-actions--reset';
+        const announced = (text) => form.waitForFunction((text) => document.querySelector('.crudit-ui-form-actions--reset [aria-live][class*="visually-hidden"]').textContent === text, {timeout: 3000}, text);
+        const disabled = () => form.evaluate((record) => [...document.querySelectorAll(`${record} .crudit-ui-form-actions__cancel, ${record} .crudit-ui-form-actions__save`)].map((button) => button.getAttribute('aria-disabled')), record);
+        await form.waitForFunction(() => document.querySelector('#kit-fa-record').dataset.formDirty === 'false', {timeout: 3000});
+        assert.deepEqual(await disabled(), ['true', 'true'], 'record: without changes, Discard and Save are aria-disabled');
+        await form.click(`${record} .crudit-ui-form-actions__save`);
+        await announced('Nothing to save: no changes');
+        assert.equal(new URL(form.url()).searchParams.get('saved'), null, 'record: Save without changes sends nothing');
+        assert.equal(await form.evaluate(() => document.activeElement?.classList.contains('crudit-ui-form-actions__save')), true, 'record: the focus stays on Save');
+        await form.focus('#kit-fa-record-subject');
+        await form.keyboard.down('Control');
+        await form.keyboard.press('s');
+        await form.keyboard.up('Control');
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        assert.equal(new URL(form.url()).searchParams.get('saved'), null, 'record: Ctrl S without changes sends nothing');
+
+        await form.fill('#kit-fa-record-subject', 'Yearly check of the boiler and the tank');
+        await form.waitForFunction(() => document.querySelector('#kit-fa-record').dataset.formDirty === 'true', {timeout: 3000});
+        assert.deepEqual(await disabled(), [null, null], 'record: with changes, Discard and Save are usable');
+        await form.keyboard.down('Control');
+        await Promise.all([form.waitForNavigation({waitUntil: 'networkidle0'}), form.keyboard.press('s')]);
+        await form.keyboard.up('Control');
+        assert.equal(new URL(form.url()).searchParams.get('subject'), 'Yearly check of the boiler and the tank', 'record: Ctrl S saves the form');
+
+        await form.goto(new URL('crudit-ui/kit', url).href, {waitUntil: 'networkidle0'});
+        await form.click('#kit-fa-record-subject');
+        await form.fill('#kit-fa-record-subject', 'Yearly check of the boiler and the tank');
+        await form.waitForFunction(() => document.querySelector('#kit-fa-record').dataset.formDirty === 'true', {timeout: 3000});
+        await Promise.all([form.waitForNavigation({waitUntil: 'networkidle0'}), form.click(`${record} .crudit-ui-form-actions__cancel`)]);
+        assert.equal(await form.evaluate(() => document.querySelector('#kit-fa-record-leave').open), false, 'record: Discard changes does not ask to leave');
+        assert.equal(await form.$eval('#kit-fa-record-subject', (input) => input.value), 'Yearly check of the boiler', 'record: Discard changes gives back the values saved');
+        await announced('Changes discarded');
+
+        // A phone: the short label, the full one stays the name.
+        await form.setViewport({width: 360, height: 800});
+        assert.deepEqual(await form.$eval(`${record} .crudit-ui-form-actions__cancel`, (link) => [link.innerText.trim(), link.getAttribute('aria-label')]), ['Discard', 'Discard changes'], 'record: the short label on a phone');
+        assert.equal(await form.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true, 'record: the page scrolls sideways on a phone');
         await form.close();
     }
 

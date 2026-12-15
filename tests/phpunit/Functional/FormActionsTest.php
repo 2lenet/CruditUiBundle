@@ -80,6 +80,51 @@ class FormActionsTest extends TestCase
         self::assertNull($root->getAttribute('data-controller'));
     }
 
+    public function testTheBarOfARecordHasDiscardChangesAndDisabledButtonsWithoutChanges(): void
+    {
+        $root = $this->actions(':dirty="false" :reset="true" :disableWhenClean="true" :shortcut="true" :guard="false"');
+
+        self::assertSame(self::ACTIONS, $root->getAttribute('data-controller'));
+        self::assertSame('true', $root->getAttribute('data-' . self::ACTIONS . '-reset-value'));
+        self::assertSame('Nothing to save: no changes', $root->getAttribute('data-' . self::ACTIONS . '-nothing-text-value'));
+        self::assertSame('Changes discarded', $root->getAttribute('data-' . self::ACTIONS . '-discarded-text-value'));
+        self::assertStringContainsString('crudit-ui-form-actions--reset', (string) $root->getAttribute('class'));
+
+        $discard = $root->querySelector('a');
+        self::assertSame('/visits', $discard?->getAttribute('href'), 'a link: without the script the record is loaded again');
+        self::assertSame('Discard changes', $discard->getAttribute('aria-label'), 'the full label stays the name on a phone');
+        self::assertSame('Discard', trim((string) $discard->querySelector('.crudit-ui-form-actions__short')?->textContent));
+        self::assertSame(self::ACTIONS . '#discard', $discard->getAttribute('data-action'));
+        self::assertSame('true', $discard->getAttribute('aria-disabled'));
+
+        $save = $root->querySelector('button[type=submit]');
+        self::assertSame('true', $save?->getAttribute('aria-disabled'), 'aria-disabled, not disabled: the focus stays on it');
+        self::assertFalse($save->hasAttribute('disabled'));
+        self::assertSame('Control+S Meta+S', $save->getAttribute('aria-keyshortcuts'));
+
+        $announce = $root->querySelector('[data-' . self::ACTIONS . '-target=announce]');
+        self::assertSame('polite', $announce?->getAttribute('aria-live'));
+    }
+
+    public function testTheBarOfARecordWithChangesHasItsButtonsEnabled(): void
+    {
+        $root = $this->actions(':dirty="true" :reset="true" :disableWhenClean="true" :status="false" :guard="false"');
+
+        self::assertSame(self::ACTIONS, $root->getAttribute('data-controller'), 'the bar of a record needs the controller, even without status');
+        self::assertSame('true', $root->getAttribute('data-dirty'));
+        self::assertNull($root->querySelector('[aria-disabled]'));
+        self::assertNull($root->querySelector('[aria-keyshortcuts]'));
+    }
+
+    public function testTheBarOfAnEditPageIsUnchanged(): void
+    {
+        $root = $this->actions('');
+
+        self::assertSame('Cancel', trim((string) $root->querySelector('a')?->textContent));
+        self::assertNull($root->querySelector('[aria-disabled], [aria-keyshortcuts], [data-' . self::ACTIONS . '-target=announce]'));
+        self::assertNull($root->getAttribute('data-' . self::ACTIONS . '-reset-value'));
+    }
+
     public function testAFormWithNothingToSaveHasOnlyTheCancelLink(): void
     {
         $root = $this->actions(':saveHidden="true" saveAndNewLabel="Save and create another" :guard="false"');

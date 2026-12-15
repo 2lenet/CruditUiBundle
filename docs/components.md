@@ -1109,10 +1109,23 @@ the `<form>` in the DOM**: they are linked to it by their attribute `form`, so t
 | `saveHidden` | bool | `false` | a form with nothing to save: Cancel only |
 | `guard` | bool | `true` | the dialog of the controller `form-guard` (leave without saving?), `<form id>-leave` |
 | `subject` | string \| null | `null` | what the changes are made to ("the visit V-0412"); without it the dialog says "the form" |
+| `reset` | bool | `false` | Cancel becomes **"Discard changes"**, a link to `cancelHref` (the record itself): the record loaded again without the dialog, then "Changes discarded" is said |
+| `resetLabel`, `resetShortLabel` | string \| null | Discard changes, Discard | the short label is shown on a phone; the full one stays the accessible name |
+| `disableWhenClean` | bool | `false` | without changes, Discard and Save are `aria-disabled` (not `disabled`: the focus stays on them) and only say "Nothing to save" |
+| `shortcut` | bool | `false` | **Ctrl+S / ⌘+S** saves the form from anywhere in the page (`aria-keyshortcuts` on Save) |
 
 Block: `after` (more buttons, before Save). The status is a polite live region: a dot **and** a text ("Unsaved changes" / "No
 changes"), never the colour alone. The controller `form-actions` updates it on the event `crudit-ui:form-dirty` (on `document`;
 `detail.form` is the id of the form, `detail.dirty` a boolean), which the controller `form-guard` fires. On a phone the status takes its own line.
+
+**The bar of a record that is its own form** (lot 3.3.g of CruditBundle): `reset`, `disableWhenClean` and `shortcut`.
+"Discard changes" fires `crudit-ui:form-discard` (`detail.form`) on the form, so that `form-guard` lets the page go without
+the dialog nor the warning of the browser, then loads the page again (`Turbo.visit(…, {action: 'replace'})`, else the browser):
+the values saved come back in every field, the lists with search, collections and editors included. "Changes discarded",
+"Nothing to save" are said in a polite live region of their own, apart from the status. Without JavaScript, the link loads the
+record and the buttons are usable. Ctrl+S sends the form with the button Save (`requestSubmit`): the checks of the browser and
+the name of the button apply; with nothing to save, the page is not saved by the browser either. On a phone, the status on
+its own line, then Discard and Save side by side.
 
 **`Form:ErrorSummary`**: the errors of a form in one list at its top. `errors` is a list of `{message, target}` (`target`: the
 `id` of the field; without it the message is text only, for an error of the whole form). Nothing is rendered without an error.

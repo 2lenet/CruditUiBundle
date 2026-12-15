@@ -234,6 +234,10 @@ crudit_ui:
             save: "Save"
             dirty: "Unsaved changes"
             clean: "No changes"
+            reset: "Discard changes"
+            reset_short: "Discard"
+            nothing: "Nothing to save: no changes"
+            discarded: "Changes discarded"
         summary:
             one: "One error prevents saving"
             many: "%count% errors prevent saving"

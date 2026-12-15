@@ -12,12 +12,38 @@
  # nothing to save: only the cancel link), guard (true: the dialog that asks to stay or to leave a form with unsaved
  # changes, opened by the controller form-guard of the form), subject (names what the changes are made to, "the visit
  # V-0412": without it the dialog says "the form").
+ # The bar of a record that is its own form (lot 3.3.g), each prop false by default:
+ # - reset: Cancel becomes "Discard changes", a link to cancelHref (the record itself): the controller tells the guard of
+ #   the form that the changes are dropped (no dialog), loads the page again and, once loaded, says "Changes discarded"
+ #   (resetLabel, resetShortLabel: shown on a phone, the full label stays the accessible name);
+ # - disableWhenClean: without changes, Discard and Save are aria-disabled (not disabled: the focus stays on the button
+ #   after the saving); pressed, they only say that there is nothing to save. Without the script they stay usable;
+ # - shortcut: Ctrl+S (⌘+S) saves the form from anywhere in the page (aria-keyshortcuts on Save).
  # Block: after (more buttons, before Save). Contract: docs/components.md.
  #}
-{% props form, cancelHref, sticky = true, cancelLabel = null, saveLabel = null, saveAndNewLabel = null, status = true, dirty = null, saveHidden = false, guard = true, subject = null %}
+{% props form, cancelHref, sticky = true, cancelLabel = null, saveLabel = null, saveAndNewLabel = null, status = true, dirty = null, saveHidden = false, guard = true, subject = null, reset = false, resetLabel = null, resetShortLabel = null, disableWhenClean = false, shortcut = false %}
 {%- set domain = 'LleCruditUiBundle' -%}
 {%- set controller = '2lenet--crudit-ui-bundle--form-actions' -%}
-{%- set defaults = {class: 'crudit-ui-form-actions' ~ (sticky ? ' crudit-ui-form-actions--sticky' : '')} -%}
+{%- set defaults = {class: 'crudit-ui-form-actions' ~ (sticky ? ' crudit-ui-form-actions--sticky' : '') ~ (reset ? ' crudit-ui-form-actions--reset' : '')} -%}
+{#- The controller is needed by the status, and by the bar of a record (reset, disableWhenClean, shortcut) -#}
+{%- set controlled = status or reset or disableWhenClean or shortcut -%}
+{#- Without changes known (dirty null or false), the buttons of a clean form start disabled -#}
+{%- set clean = disableWhenClean and not dirty -%}
+{%- if controlled and not status -%}
+    {%- set defaults = defaults|merge({
+        'data-controller': controller,
+        ('data-' ~ controller ~ '-form-value'): form,
+    }) -%}
+{%- endif -%}
+{%- if reset or disableWhenClean or shortcut -%}
+    {%- set defaults = defaults|merge({
+        ('data-' ~ controller ~ '-reset-value'): reset ? 'true' : 'false',
+        ('data-' ~ controller ~ '-disable-when-clean-value'): disableWhenClean ? 'true' : 'false',
+        ('data-' ~ controller ~ '-shortcut-value'): shortcut ? 'true' : 'false',
+        ('data-' ~ controller ~ '-nothing-text-value'): 'crudit_ui.form.actions.nothing'|trans(domain: domain),
+        ('data-' ~ controller ~ '-discarded-text-value'): 'crudit_ui.form.actions.discarded'|trans(domain: domain),
+    }) -%}
+{%- endif -%}
 {%- if status -%}
     {%- set defaults = defaults|merge({
         'data-controller': controller,
@@ -25,9 +51,9 @@
         ('data-' ~ controller ~ '-dirty-text-value'): 'crudit_ui.form.actions.dirty'|trans(domain: domain),
         ('data-' ~ controller ~ '-clean-text-value'): 'crudit_ui.form.actions.clean'|trans(domain: domain),
     }) -%}
-    {%- if dirty is not null -%}
-        {%- set defaults = defaults|merge({'data-dirty': dirty ? 'true' : 'false'}) -%}
-    {%- endif -%}
+{%- endif -%}
+{%- if controlled and dirty is not null -%}
+    {%- set defaults = defaults|merge({'data-dirty': dirty ? 'true' : 'false'}) -%}
 {%- endif -%}
 <div {{ attributes.defaults(defaults) }}>
     {%- if status %}
@@ -36,13 +62,33 @@
             <span class="crudit-ui-form-actions__text" data-{{ controller }}-target="text">{{ (dirty ? 'crudit_ui.form.actions.dirty' : 'crudit_ui.form.actions.clean')|trans(domain: domain) }}</span>
         </p>
     {%- endif %}
-    <twig:LleCruditUi:Button href="{{ cancelHref }}" class="crudit-ui-form-actions__cancel">{{ cancelLabel ?? 'crudit_ui.form.actions.cancel'|trans(domain: domain) }}</twig:LleCruditUi:Button>
+    {%- if reset %}
+        {%- set fullLabel = resetLabel ?? 'crudit_ui.form.actions.reset'|trans(domain: domain) %}
+        {%- set resetAttributes = {
+            'aria-label': fullLabel,
+            ('data-' ~ controller ~ '-target'): 'reset',
+            'data-action': controller ~ '#discard',
+        }|merge(clean ? {'aria-disabled': 'true'} : {}) %}
+        <twig:LleCruditUi:Button href="{{ cancelHref }}" class="crudit-ui-form-actions__cancel" {{ ...resetAttributes }}>
+            <span class="crudit-ui-form-actions__long" aria-hidden="true">{{ fullLabel }}</span>
+            <span class="crudit-ui-form-actions__short" aria-hidden="true">{{ resetShortLabel ?? 'crudit_ui.form.actions.reset_short'|trans(domain: domain) }}</span>
+        </twig:LleCruditUi:Button>
+    {%- else %}
+        <twig:LleCruditUi:Button href="{{ cancelHref }}" class="crudit-ui-form-actions__cancel">{{ cancelLabel ?? 'crudit_ui.form.actions.cancel'|trans(domain: domain) }}</twig:LleCruditUi:Button>
+    {%- endif %}
     {%- if not saveHidden %}
         {%- if saveAndNewLabel is not null %}
             <twig:LleCruditUi:Button type="submit" form="{{ form }}" name="crudit_save_and_new" value="1" class="crudit-ui-form-actions__secondary">{{ saveAndNewLabel }}</twig:LleCruditUi:Button>
         {%- endif %}
         {%- block after %}{% endblock -%}
-        <twig:LleCruditUi:Button type="submit" form="{{ form }}" variant="primary" icon="save">{{ saveLabel ?? 'crudit_ui.form.actions.save'|trans(domain: domain) }}</twig:LleCruditUi:Button>
+        {%- set saveAttributes = (controlled ? {('data-' ~ controller ~ '-target'): 'save'} : {})
+            |merge(clean ? {'aria-disabled': 'true'} : {})
+            |merge(shortcut ? {'aria-keyshortcuts': 'Control+S Meta+S'} : {}) %}
+        <twig:LleCruditUi:Button type="submit" form="{{ form }}" variant="primary" icon="save" class="crudit-ui-form-actions__save" {{ ...saveAttributes }}>{{ saveLabel ?? 'crudit_ui.form.actions.save'|trans(domain: domain) }}</twig:LleCruditUi:Button>
+    {%- endif %}
+    {%- if reset or disableWhenClean or shortcut %}
+        {#- Said once: discarded, nothing to save (the status says the state, this says what just happened) #}
+        <p class="crudit-ui-visually-hidden" role="status" aria-live="polite" data-{{ controller }}-target="announce"></p>
     {%- endif %}
     {%- if guard %}
         {# The dialog of the controller form-guard (on the <form>): the buttons are found by data-crudit-ui-leave. #}
