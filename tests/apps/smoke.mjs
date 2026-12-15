@@ -2492,7 +2492,10 @@ try {
     await page.waitForFunction(() => window.__sent.length === 1, {timeout: 3000});
     assert.deepEqual((await barSent())[0].filter((entry) => entry.startsWith('filter_visit_status')), [], 'filter bar: a choice of the panel, on a phone, is a draft');
     await openBarPage(360, 800);
-    assert.deepEqual(await page.$$eval('#kit-bar-panel [data-filter-id="status"] .crudit-ui-combobox__token', (tokens) => tokens.map((token) => token.dataset.value)), ['planned'], 'filter bar: the tokens of a choice put back follow the draft');
+    // The draft is put back once the controllers of the fields are connected, which may come after the load (WebKit).
+    const statusTokens = () => page.$$eval('#kit-bar-panel [data-filter-id="status"] .crudit-ui-combobox__token', (tokens) => tokens.map((token) => token.dataset.value));
+    await page.waitForFunction(() => document.querySelectorAll('#kit-bar-panel [data-filter-id="status"] .crudit-ui-combobox__token').length === 1, {timeout: 3000}).catch(() => {});
+    assert.deepEqual(await statusTokens(), ['planned'], 'filter bar: the tokens of a choice put back follow the draft');
     // "Is empty" leaves the list out of the form.
     await page.evaluate(() => {
         const radio = document.querySelector('#kit-bar-panel input[name="filter_visit_status_op"][value="isnull"]');
