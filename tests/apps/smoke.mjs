@@ -2753,30 +2753,25 @@ try {
         assert.deepEqual(await sends([{key: 's', code: 'KeyS'}]), {sent: 0, prevented: [true]}, 'record: under a modal dialog the form behind is not sent');
         await form.evaluate(() => document.querySelector('#kit-fa-record-leave').close());
 
-        // Ctrl S while the form is sent (Save in loading): one request only.
-        await form.setRequestInterception(true);
-        const requests = [];
-        let release;
-        const released = new Promise((resolve) => { release = resolve; });
-        const hold = async (request) => {
-            if (request.url().includes('saved=record')) {
-                requests.push(request.url());
-                await released;
-            }
-            request.continue();
-        };
-        form.on('request', hold);
-        await form.focus('#kit-fa-record-subject');
-        await form.keyboard.down('Control');
-        await form.keyboard.press('s');
-        await form.waitForFunction((record) => document.querySelector(`${record} .crudit-ui-form-actions__save`).getAttribute('aria-busy') === 'true', {timeout: 3000}, record);
-        await form.keyboard.press('s');
-        await form.keyboard.up('Control');
-        await new Promise((resolve) => setTimeout(resolve, 300));
-        assert.equal(requests.length, 1, 'record: Ctrl S while the form is sent sends nothing more');
-        await Promise.all([form.waitForNavigation({waitUntil: 'networkidle0'}), Promise.resolve().then(release)]);
-        form.off('request', hold);
-        await form.setRequestInterception(false);
+        // Ctrl S while the form is sent (Save in loading): sent once. From a page loaded again (none of the sends
+        // cancelled above); the two keys in a row, before the page leaves, the sends counted by the submit event.
+        await form.goto(new URL('crudit-ui/kit', url).href, {waitUntil: 'networkidle0'});
+        await form.click('#kit-fa-record-subject');
+        await form.fill('#kit-fa-record-subject', 'Yearly check of the boiler and the tank');
+        await form.waitForFunction(() => document.querySelector('#kit-fa-record').dataset.formDirty === 'true', {timeout: 3000});
+        const [sending] = await Promise.all([
+            form.evaluate((record) => {
+                let sent = 0;
+                document.querySelector('#kit-fa-record').addEventListener('submit', () => sent++);
+                const press = () => document.querySelector('#kit-fa-record-subject').dispatchEvent(new KeyboardEvent('keydown', {key: 's', code: 'KeyS', ctrlKey: true, bubbles: true, cancelable: true}));
+                press();
+                const busy = document.querySelector(`${record} .crudit-ui-form-actions__save`).getAttribute('aria-busy');
+                press();
+                return {sent, busy};
+            }, record),
+            form.waitForNavigation({waitUntil: 'networkidle0'}),
+        ]);
+        assert.deepEqual(sending, {sent: 1, busy: 'true'}, 'record: Ctrl S while the form is sent sends nothing more');
 
         // The flag of "Changes discarded": said only by its page and soon after; a Turbo preview leaves it to the page.
         await form.goto(new URL('crudit-ui/kit', url).href, {waitUntil: 'networkidle0'});
