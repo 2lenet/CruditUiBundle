@@ -26,8 +26,9 @@ import { Controller } from '@hotwired/stimulus';
  * - Turbo: emptied before Turbo caches the page (a page restored by Back does not show the toasts again).
  * - Sent before a region is connected (a region loaded later, a layout that renders it last, the moment a region moves
  *   into a dialog): the message waits, then the region that takes the events shows it when it connects. 10 at most,
- *   forgotten when Turbo starts a visit (they were for the page left). The module must be loaded before the event is
- *   sent: it is loaded at once ("fetch": "eager"), keep it so.
+ *   forgotten when Turbo starts a visit (they were for the page left); not when a Turbo Frame navigates (no
+ *   turbo:visit): emptied then, the message for a region that comes in that frame would be lost. The module must be
+ *   loaded before the event is sent: it is loaded at once ("fetch": "eager"), keep it so.
  */
 const TICK = 250;
 const ANNOUNCE_DELAY = 300;

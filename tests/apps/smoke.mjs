@@ -1554,6 +1554,19 @@ try {
     await page.waitForFunction(() => Array.from(document.querySelectorAll('#kit-toasts-region > .crudit-ui-toast')).some((toast) => toast.textContent.includes('Sent early.')), {timeout: 3000});
     await page.evaluate(() => Array.from(document.querySelectorAll('#kit-toasts-region > .crudit-ui-toast')).filter((toast) => toast.textContent.includes('Sent early.')).forEach((toast) => toast.remove()));
     assert.deepEqual(await toasts(), ['Error: Refused.'], 'the region keeps its other toasts');
+    // Forgotten when Turbo starts a visit: it was for the page left.
+    await page.evaluate(async () => {
+        const region = document.getElementById('kit-toasts-region');
+        const place = document.createComment(' kit-toasts-region ');
+        region.replaceWith(place);
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        document.dispatchEvent(new CustomEvent('crudit-ui:toast', {detail: {message: 'Sent before the visit.', tone: 'success'}}));
+        document.dispatchEvent(new CustomEvent('turbo:visit', {detail: {url: location.href, action: 'advance'}}));
+        place.replaceWith(region);
+    });
+    // Time for the region to connect again and show what waited (nothing here)
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    assert.deepEqual(await toasts(), ['Error: Refused.'], 'a message sent before a visit of Turbo is shown after it');
 
     // Closed by its button, from the keyboard: the focus goes to the next toast, then to the container.
     await show({message: 'Started.', tone: 'info', persistent: true});

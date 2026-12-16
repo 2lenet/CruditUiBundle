@@ -452,7 +452,7 @@ Controller `2lenet--crudit-ui-bundle--toasts`, on the region; action `dismiss` o
   page shown again by Back does not show them again).
 - **Sent before the region is there** (a region loaded later, a layout that renders it last, a script of the page that
   runs before it): the message waits, and the region shows it when it connects (10 messages at most, forgotten when
-  Turbo starts a visit). The controller must be loaded at once (`"fetch": "eager"`, its default in `controllers.json`):
+  Turbo starts a visit, not when a Turbo Frame navigates: the message may be for a region that comes in the frame). The controller must be loaded at once (`"fetch": "eager"`, its default in `controllers.json`):
   a lazy one would not hear the event.
 
 Accessibility: each new toast is announced, a little after it appears, by one of the two hidden live regions of the
