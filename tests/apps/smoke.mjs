@@ -1541,6 +1541,20 @@ try {
     await page.waitForFunction(() => document.querySelectorAll('#kit-toasts-region > .crudit-ui-toast').length === 1, {timeout: 3000});
     assert.deepEqual(await toasts(), ['Error: Refused.'], 'a toast is not removed after its duration, or an error is');
 
+    // Sent while no region is connected (a region loaded later): it waits, and the region shows it when it connects.
+    await page.evaluate(async () => {
+        const region = document.getElementById('kit-toasts-region');
+        const place = document.createComment(' kit-toasts-region ');
+        region.replaceWith(place);
+        // Stimulus disconnects the region on the next mutation records
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        document.dispatchEvent(new CustomEvent('crudit-ui:toast', {detail: {message: 'Sent early.', tone: 'success'}}));
+        place.replaceWith(region);
+    });
+    await page.waitForFunction(() => Array.from(document.querySelectorAll('#kit-toasts-region > .crudit-ui-toast')).some((toast) => toast.textContent.includes('Sent early.')), {timeout: 3000});
+    await page.evaluate(() => Array.from(document.querySelectorAll('#kit-toasts-region > .crudit-ui-toast')).filter((toast) => toast.textContent.includes('Sent early.')).forEach((toast) => toast.remove()));
+    assert.deepEqual(await toasts(), ['Error: Refused.'], 'the region keeps its other toasts');
+
     // Closed by its button, from the keyboard: the focus goes to the next toast, then to the container.
     await show({message: 'Started.', tone: 'info', persistent: true});
     await page.focus('#kit-toasts-region .crudit-ui-toast--danger .crudit-ui-toast__close');
