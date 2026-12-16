@@ -24,10 +24,29 @@ import { Controller } from '@hotwired/stimulus';
  * - Closed by its button (action dismiss): the focus goes to the next toast, else to the close button of the dialog
  *   (or the dialog), to the closest focusable container or to <main> (as for an alert).
  * - Turbo: emptied before Turbo caches the page (a page restored by Back does not show the toasts again).
+ * - Sent before a region is connected (a region loaded later, a layout that renders it last, the moment a region moves
+ *   into a dialog): the message waits, then the region that takes the events shows it when it connects. 10 at most,
+ *   forgotten when Turbo starts a visit (they were for the page left); not when a Turbo Frame navigates (no
+ *   turbo:visit): emptied then, the message for a region that comes in that frame would be lost. The module must be
+ *   loaded before the event is sent: it is loaded at once ("fetch": "eager"), keep it so.
  */
 const TICK = 250;
 const ANNOUNCE_DELAY = 300;
 const ANNOUNCE_KEEP = 10000;
+const WAITING_MAX = 10;
+
+// The regions connected, and the messages sent while there was none.
+const connected = new Set();
+const waiting = [];
+document.addEventListener('crudit-ui:toast', (event) => {
+    if (connected.size === 0) {
+        waiting.push(event.detail ?? {});
+        waiting.splice(0, Math.max(waiting.length - WAITING_MAX, 0));
+    }
+});
+document.addEventListener('turbo:visit', () => {
+    waiting.length = 0;
+});
 
 // Time left of each toast (null: persistent). A toast known here is not announced again when the region moves.
 const remaining = new WeakMap();
@@ -97,10 +116,16 @@ export default class extends Controller {
         this.onBeforeCache = () => this.clear();
         document.addEventListener('crudit-ui:toast', this.onToast);
         document.addEventListener('turbo:before-cache', this.onBeforeCache);
+        connected.add(this);
+        // The messages sent before a region was there
+        if (waiting.length > 0 && this.takes()) {
+            waiting.splice(0).forEach((detail) => this.show(detail));
+        }
         this.start();
     }
 
     disconnect() {
+        connected.delete(this);
         this.stop();
         document.removeEventListener('crudit-ui:toast', this.onToast);
         document.removeEventListener('turbo:before-cache', this.onBeforeCache);
